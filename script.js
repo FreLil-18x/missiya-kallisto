@@ -277,7 +277,7 @@ function renderLevelSelect() {
   const unlocked = getUnlocked();
   ui.levelGrid.innerHTML = "";
   for (const lv of LEVELS) {
-    const open = lv.id <= unlocked;
+    const open = true;   // для теста: открыть все уровни
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "level-card" + (open ? "" : " locked");
@@ -775,7 +775,7 @@ window.addEventListener("orientationchange", resizeCanvasBackingStore);
 /* ============================================================
    ИНИЦИАЛИЗАЦИЯ
    ============================================================ */
-game.currentLevel = getUnlocked();
+game.currentLevel = 1;   // для теста
 setDv(ui.dvRange.value, "range");
 setFuel(ui.fuelRange.value, "range");
 renderLevelSelect();
