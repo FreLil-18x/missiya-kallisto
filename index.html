@@ -3,18 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Миссия Каллисто — v1</title>
+  <title>Миссия Каллисто — уровень 1</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="app-header">
     <h1>Миссия Каллисто</h1>
-    <p class="subtitle">Земля → Юпитер → Каллисто · учебная модель</p>
+    <p class="subtitle">Уровень 1 · Старт с Земли</p>
+    <button type="button" class="btn small" id="toLevelsBtn">К выбору уровня</button>
   </header>
 
   <main class="app-main">
-    <section class="panel setup-panel" id="setupPanel">
-      <h2>Настройка миссии</h2>
+    <!-- Экран выбора уровня -->
+    <section class="panel" id="levelSelect" hidden>
+      <h2>Выбор уровня</h2>
+      <div class="level-grid" id="levelGrid"></div>
+      <p class="disclaimer">
+        Уровни независимы: каждый — отдельный вызов. Сложность фиксированная.
+        Уровень 1 — аркадная мини-игра (метеоры и канистры — игровая условность).
+      </p>
+    </section>
+
+    <!-- Фаза A: настройка уровня 1 -->
+    <section class="panel" id="setupPanel">
+      <h2>Уровень 1 · Старт с Земли</h2>
 
       <div class="field">
         <label for="dvDeparture">Импульс отлёта от Земли, км/с</label>
@@ -22,108 +34,70 @@
           <input type="range" id="dvDeparture" min="3.0" max="12.0" step="0.1" value="6.0" />
           <input type="number" id="dvDepartureNum" min="3.0" max="12.0" step="0.1" value="6.0" inputmode="decimal" />
         </div>
-        <p class="hint" id="dvHint">Скорость убегания с НОО ≈ 3.2 км/с. Гомановский ΔV к Юпитеру ≈ 6.3 км/с.</p>
+        <p class="hint" id="dvHint"></p>
       </div>
 
-      <div class="stage-list">
-        <div class="stage active" id="stageEarth">
-          <span class="stage-num">1</span>
-          <div>
-            <strong>Старт с Земли</strong>
-            <p>Круговая НОО, гипербола отхода, v∞.</p>
-          </div>
+      <div class="field">
+        <label for="fuelStart">Запас топлива, %</label>
+        <div class="row">
+          <input type="range" id="fuelStart" min="30" max="100" step="5" value="70" />
+          <input type="number" id="fuelStartNum" min="30" max="100" step="5" value="70" inputmode="numeric" />
         </div>
-        <div class="stage" id="stageCruise">
-          <span class="stage-num">2</span>
-          <div>
-            <strong>Межпланетный перелёт</strong>
-            <p>Патч-коника вокруг Солнца, круговые орбиты планет.</p>
-          </div>
-        </div>
-        <div class="stage" id="stageCorrections">
-          <span class="stage-num">3</span>
-          <div>
-            <strong>Коррекции</strong>
-            <p>В разработке — импульсы в перелёте.</p>
-          </div>
-        </div>
-        <div class="stage" id="stageJupiter">
-          <span class="stage-num">4</span>
-          <div>
-            <strong>Прибытие к Юпитеру</strong>
-            <p>Смена центрального тела, проверка окна.</p>
-          </div>
-        </div>
-        <div class="stage locked">
-          <span class="stage-num">5</span>
-          <div>
-            <strong>Гравитационный манёвр</strong>
-            <p>В разработке — поворот v∞ у Юпитера.</p>
-          </div>
-        </div>
-        <div class="stage locked">
-          <span class="stage-num">6</span>
-          <div>
-            <strong>Переход к Каллисто</strong>
-            <p>В разработке — коника в системе Юпитера.</p>
-          </div>
-        </div>
-        <div class="stage locked">
-          <span class="stage-num">7</span>
-          <div>
-            <strong>Выход на орбиту</strong>
-            <p>В разработке — торможение у Каллисто.</p>
-          </div>
-        </div>
-        <div class="stage locked">
-          <span class="stage-num">8</span>
-          <div>
-            <strong>Финальная коррекция</strong>
-            <p>В разработке — приведение орбиты в допуск.</p>
-          </div>
-        </div>
+        <p class="hint">Больше топлива — дольше живёшь, но аппарат чуть медленнее.</p>
       </div>
 
       <div class="actions">
         <button type="button" id="launchBtn" class="btn primary">Запустить</button>
-        <button type="button" id="resetBtn" class="btn" hidden>Заново</button>
       </div>
 
       <p class="disclaimer">
-        Упрощённая модель: импульсные приближения, патчированные коники, плоская задача,
-        круговые орбиты планет, без атмосферы и возмущений.
+        Аркадная мини-игра: веди аппарат пальцем (или стрелками ←/→), уклоняйся от метеоров,
+        собирай канистры с топливом. Долети до финиша с запасом топлива.
       </p>
     </section>
 
-    <section class="panel sim-panel" id="simPanel" hidden>
-      <h2>Моделирование</h2>
-      <canvas id="canvas" width="800" height="600" aria-label="Траектория перелёта"></canvas>
-
-      <div class="telemetry">
-        <div class="telemetry-item"><span class="label">Время</span><span class="value" id="tTime">0 сут</span></div>
-        <div class="telemetry-item"><span class="label">Скорость</span><span class="value" id="tSpeed">0 км/с</span></div>
-        <div class="telemetry-item"><span class="label">ΔV</span><span class="value" id="tDv">0 км/с</span></div>
-        <div class="telemetry-item"><span class="label">Топливо</span><span class="value" id="tFuel">—</span></div>
+    <!-- Фаза B: аркада -->
+    <section class="panel" id="arcadePanel" hidden>
+      <div class="hud">
+        <div class="hud-item">
+          <span class="label">Топливо</span>
+          <div class="bar"><div class="bar-fill fuel" id="fuelBar"></div></div>
+          <span class="value" id="fuelVal">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">До финиша</span>
+          <div class="bar"><div class="bar-fill progress" id="progressBar"></div></div>
+        </div>
+        <div class="hud-item hud-right">
+          <span class="label">Таймер</span>
+          <span class="value" id="timerVal">0.0 с</span>
+          <span class="label">Канистры</span>
+          <span class="value" id="canVal">0</span>
+        </div>
       </div>
 
-      <div class="log" id="log"></div>
-
-      <div class="actions">
-        <button type="button" id="resetBtn2" class="btn">Заново</button>
+      <div class="canvas-wrap">
+        <canvas id="arcadeCanvas" width="600" height="900" aria-label="Аркада: старт с Земли"></canvas>
+        <button type="button" id="arcadeResetBtn" class="btn overlay-btn" hidden>Заново</button>
       </div>
+
+      <p class="hint center" id="arcadeHint">Веди аппарат пальцем или стрелками ←/→</p>
     </section>
 
+    <!-- Фаза C: результат -->
     <section class="panel result-panel" id="resultPanel" hidden>
       <h2 id="resultTitle">Результат</h2>
       <p id="resultText"></p>
+      <div class="stars" id="resultStars">★★★</div>
       <div class="actions">
         <button type="button" id="retryBtn" class="btn primary">Заново</button>
+        <button type="button" id="levelsBtn" class="btn">К выбору уровня</button>
       </div>
     </section>
   </main>
 
   <footer class="app-footer">
-    <p>Модель игрушечная. Все упрощения перечислены выше. Не для реальной навигации.</p>
+    <p>Упрощённая учебная модель. Аркадные элементы — игровая условность. Не для реальной навигации.</p>
   </footer>
 
   <script src="script.js"></script>
