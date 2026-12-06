@@ -1,0 +1,231 @@
+:root {
+  --bg: #0b1020;
+  --panel: #141b33;
+  --panel-2: #1c2547;
+  --text: #e8ecff;
+  --muted: #9aa4c7;
+  --accent: #5aa9ff;
+  --accent-2: #7ee0a3;
+  --danger: #ff7b7b;
+  --border: #2a3560;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  padding: 16px 16px 8px;
+  text-align: center;
+}
+.app-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+  letter-spacing: 0.5px;
+}
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 12px 12px 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+}
+.row input[type="number"] {
+  width: 92px;
+  min-height: 44px;
+  font-size: 1rem;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.hint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.stage-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.stage {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+}
+.stage p { margin: 2px 0 0; color: var(--muted); font-size: 0.78rem; }
+.stage-num {
+  flex: 0 0 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.stage.active { border-color: var(--accent); }
+.stage.active .stage-num { background: var(--accent); color: #04122b; }
+.stage.done .stage-num { background: var(--accent-2); color: #042015; }
+.stage.locked { opacity: 0.55; }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn {
+  min-height: 46px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #04122b;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.disclaimer {
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #060a18;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  touch-action: none;
+}
+
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.telemetry-item {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.telemetry-item .label { font-size: 0.72rem; color: var(--muted); }
+.telemetry-item .value { font-size: 1rem; font-weight: 700; }
+
+.log {
+  margin-top: 12px;
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+  background: #0f1530;
+  border-radius: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+}
+.log p { margin: 0 0 4px; }
+
+.result-panel h2 { font-size: 1.3rem; }
+.result-panel.success h2 { color: var(--accent-2); }
+.result-panel.fail h2 { color: var(--danger); }
+.result-panel p { line-height: 1.5; }
+
+.app-footer {
+  padding: 12px 16px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+@media (min-width: 760px) {
+  .app-main {
+    padding: 20px 20px 40px;
+  }
+  .telemetry {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .row input[type="range"] {
+    height: 32px;
+  }
+  .app-header h1 { font-size: 1.7rem; }
+}
