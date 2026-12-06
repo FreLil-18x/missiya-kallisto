@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Миссия Каллисто — v1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Миссия Каллисто</h1>
+    <p class="subtitle">Земля → Юпитер → Каллисто · учебная модель</p>
+  </header>
+
+  <main class="app-main">
+    <section class="panel setup-panel" id="setupPanel">
+      <h2>Настройка миссии</h2>
+
+      <div class="field">
+        <label for="dvDeparture">Импульс отлёта от Земли, км/с</label>
+        <div class="row">
+          <input type="range" id="dvDeparture" min="3.0" max="12.0" step="0.1" value="6.0" />
+          <input type="number" id="dvDepartureNum" min="3.0" max="12.0" step="0.1" value="6.0" inputmode="decimal" />
+        </div>
+        <p class="hint" id="dvHint">Скорость убегания с НОО ≈ 3.2 км/с. Гомановский ΔV к Юпитеру ≈ 6.3 км/с.</p>
+      </div>
+
+      <div class="stage-list">
+        <div class="stage active" id="stageEarth">
+          <span class="stage-num">1</span>
+          <div>
+            <strong>Старт с Земли</strong>
+            <p>Круговая НОО, гипербола отхода, v∞.</p>
+          </div>
+        </div>
+        <div class="stage" id="stageCruise">
+          <span class="stage-num">2</span>
+          <div>
+            <strong>Межпланетный перелёт</strong>
+            <p>Патч-коника вокруг Солнца, круговые орбиты планет.</p>
+          </div>
+        </div>
+        <div class="stage" id="stageCorrections">
+          <span class="stage-num">3</span>
+          <div>
+            <strong>Коррекции</strong>
+            <p>В разработке — импульсы в перелёте.</p>
+          </div>
+        </div>
+        <div class="stage" id="stageJupiter">
+          <span class="stage-num">4</span>
+          <div>
+            <strong>Прибытие к Юпитеру</strong>
+            <p>Смена центрального тела, проверка окна.</p>
+          </div>
+        </div>
+        <div class="stage locked">
+          <span class="stage-num">5</span>
+          <div>
+            <strong>Гравитационный манёвр</strong>
+            <p>В разработке — поворот v∞ у Юпитера.</p>
+          </div>
+        </div>
+        <div class="stage locked">
+          <span class="stage-num">6</span>
+          <div>
+            <strong>Переход к Каллисто</strong>
+            <p>В разработке — коника в системе Юпитера.</p>
+          </div>
+        </div>
+        <div class="stage locked">
+          <span class="stage-num">7</span>
+          <div>
+            <strong>Выход на орбиту</strong>
+            <p>В разработке — торможение у Каллисто.</p>
+          </div>
+        </div>
+        <div class="stage locked">
+          <span class="stage-num">8</span>
+          <div>
+            <strong>Финальная коррекция</strong>
+            <p>В разработке — приведение орбиты в допуск.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="launchBtn" class="btn primary">Запустить</button>
+        <button type="button" id="resetBtn" class="btn" hidden>Заново</button>
+      </div>
+
+      <p class="disclaimer">
+        Упрощённая модель: импульсные приближения, патчированные коники, плоская задача,
+        круговые орбиты планет, без атмосферы и возмущений.
+      </p>
+    </section>
+
+    <section class="panel sim-panel" id="simPanel" hidden>
+      <h2>Моделирование</h2>
+      <canvas id="canvas" width="800" height="600" aria-label="Траектория перелёта"></canvas>
+
+      <div class="telemetry">
+        <div class="telemetry-item"><span class="label">Время</span><span class="value" id="tTime">0 сут</span></div>
+        <div class="telemetry-item"><span class="label">Скорость</span><span class="value" id="tSpeed">0 км/с</span></div>
+        <div class="telemetry-item"><span class="label">ΔV</span><span class="value" id="tDv">0 км/с</span></div>
+        <div class="telemetry-item"><span class="label">Топливо</span><span class="value" id="tFuel">—</span></div>
+      </div>
+
+      <div class="log" id="log"></div>
+
+      <div class="actions">
+        <button type="button" id="resetBtn2" class="btn">Заново</button>
+      </div>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" hidden>
+      <h2 id="resultTitle">Результат</h2>
+      <p id="resultText"></p>
+      <div class="actions">
+        <button type="button" id="retryBtn" class="btn primary">Заново</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Модель игрушечная. Все упрощения перечислены выше. Не для реальной навигации.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
