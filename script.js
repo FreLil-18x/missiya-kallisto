@@ -1,45 +1,156 @@
 "use strict";
 
 /* ============================================================
-   КОНСТАНТЫ УРОВНЯ 1
+   УРОВНИ: один шаблон, разные числа сложности.
+   Уровень 1 — те же числа, что были раньше.
    ============================================================ */
-const LEVEL1_CONFIG = {
+const LEVELS = [
+  {
+    id: 1,
+    name: "Старт с Земли",
+    desc: "Аркада: метеоры и канистры",
+    baseSpeed: 14,
+    fuelBurnPerSec: 3.0,
+    meteorEverySec: 1.4,
+    meteorSpeedMin: 18,
+    meteorSpeedMax: 30,
+    canEverySec: 3.0,
+    canFuelBonus: 12,
+    star2RemainPct: 25,
+    star3RemainPct: 50,
+  },
+  {
+    id: 2,
+    name: "Межпланетный перелёт",
+    desc: "Больше метеоров, топливо тает быстрее",
+    baseSpeed: 15,
+    fuelBurnPerSec: 3.2,
+    meteorEverySec: 1.25,
+    meteorSpeedMin: 19,
+    meteorSpeedMax: 32,
+    canEverySec: 3.0,
+    canFuelBonus: 12,
+    star2RemainPct: 27,
+    star3RemainPct: 51,
+  },
+  {
+    id: 3,
+    name: "Коррекции",
+    desc: "Плотнее поток метеоров",
+    baseSpeed: 16,
+    fuelBurnPerSec: 3.5,
+    meteorEverySec: 1.1,
+    meteorSpeedMin: 20,
+    meteorSpeedMax: 35,
+    canEverySec: 3.1,
+    canFuelBonus: 11,
+    star2RemainPct: 29,
+    star3RemainPct: 53,
+  },
+  {
+    id: 4,
+    name: "Прибытие к Юпитеру",
+    desc: "Метеоры чаще и быстрее",
+    baseSpeed: 17,
+    fuelBurnPerSec: 3.8,
+    meteorEverySec: 0.95,
+    meteorSpeedMin: 21,
+    meteorSpeedMax: 37,
+    canEverySec: 3.2,
+    canFuelBonus: 11,
+    star2RemainPct: 31,
+    star3RemainPct: 55,
+  },
+  {
+    id: 5,
+    name: "Гравитационный манёвр",
+    desc: "Плотный поток, топливо на исходе",
+    baseSpeed: 19,
+    fuelBurnPerSec: 4.2,
+    meteorEverySec: 0.8,
+    meteorSpeedMin: 23,
+    meteorSpeedMax: 40,
+    canEverySec: 3.3,
+    canFuelBonus: 10,
+    star2RemainPct: 34,
+    star3RemainPct: 57,
+  },
+  {
+    id: 6,
+    name: "Переход к Каллисто",
+    desc: "Лавировать между метеорами",
+    baseSpeed: 21,
+    fuelBurnPerSec: 4.7,
+    meteorEverySec: 0.65,
+    meteorSpeedMin: 25,
+    meteorSpeedMax: 44,
+    canEverySec: 3.5,
+    canFuelBonus: 9,
+    star2RemainPct: 37,
+    star3RemainPct: 60,
+  },
+  {
+    id: 7,
+    name: "Выход на орбиту",
+    desc: "Жёстко: метеоры почти без пауз",
+    baseSpeed: 24,
+    fuelBurnPerSec: 5.3,
+    meteorEverySec: 0.5,
+    meteorSpeedMin: 28,
+    meteorSpeedMax: 48,
+    canEverySec: 3.7,
+    canFuelBonus: 8,
+    star2RemainPct: 41,
+    star3RemainPct: 63,
+  },
+  {
+    id: 8,
+    name: "Финальная коррекция",
+    desc: "Финальный экзамен: максимум метеоров",
+    baseSpeed: 28,
+    fuelBurnPerSec: 6.0,
+    meteorEverySec: 0.35,
+    meteorSpeedMin: 32,
+    meteorSpeedMax: 54,
+    canEverySec: 4.0,
+    canFuelBonus: 7,
+    star2RemainPct: 45,
+    star3RemainPct: 67,
+  },
+];
+
+/* Общие (одинаковые для всех уровней) константы */
+const COMMON = {
   worldW: 100,
   worldH: 180,
   finishY: 170,
   shipStartY: 10,
-  baseSpeed: 14,          // медленнее вверх (было 40)
   refDv: 6.0,
   dvMin: 3.0,
   dvMax: 12.0,
   fuelMinPct: 30,
   fuelMaxPct: 100,
   fuelToUnits: 1,
-  fuelBurnPerSec: 3,      // топливо тратится медленнее (было 8)
   heavyThresholdPct: 80,
   heavySpeedFactor: 0.95,
-  meteorSpeedMin: 18,     // метеоры чуть медленнее (было 25)
-  meteorSpeedMax: 30,     // было 40
   meteorRadius: 3,
-  meteorEverySec: 1.4,    // чуть реже (было 1.2)
   meteorStartDelay: 2,
-  canSpeedMin: 16,        // было 20
-  canSpeedMax: 24,        // было 30
+  canSpeedMin: 16,
+  canSpeedMax: 24,
   canSize: 4,
-  canEverySec: 3,
   canStartDelay: 4,
-  canFuelBonus: 12,
   canNearShipChance: 0.7,
   canNearShipRange: 20,
-  keySpeed: 45,           // управление клавишами чуть медленнее (было 60)
+  keySpeed: 45,
   edgeMargin: 8,
-  star2RemainPct: 25,
-  star3RemainPct: 50,
   scoreFinish: 100,
   scorePerFuel: 2,
   scorePerCan: 15,
-  storageKey: "kallisto_l1_best",
+  unlockKey: "kallisto_unlocked",
+  bestKeyPrefix: "kallisto_best_l",
 };
+
+const TOTAL_LEVELS = LEVELS.length;
 
 /* ============================================================
    УТИЛИТЫ
@@ -50,17 +161,23 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const fmtStars = (n) =>
   "★".repeat(n) + '<span class="empty">' + "★".repeat(3 - n) + "</span>";
 
+function currentConfig() {
+  const id = game.currentLevel;
+  return LEVELS[id - 1] || LEVELS[0];
+}
+
 /* ============================================================
    СОСТОЯНИЕ
    ============================================================ */
 const game = {
   screen: "setup",
-  dv: 6.0,
+  currentLevel: 1,
+  dv: COMMON.refDv,
   fuelPct: 70,
   running: false,
   timeSec: 0,
-  shipX: 50,
-  shipY: LEVEL1_CONFIG.shipStartY,
+  shipX: COMMON.worldW / 2,
+  shipY: COMMON.shipStartY,
   fuel: 0,
   fuelStart: 0,
   cansCollected: 0,
@@ -81,6 +198,7 @@ const game = {
    ССЫЛКИ НА DOM
    ============================================================ */
 const ui = {
+  levelSubtitle: $("levelSubtitle"),
   levelSelect: $("levelSelect"),
   levelGrid: $("levelGrid"),
   setupPanel: $("setupPanel"),
@@ -106,9 +224,36 @@ const ui = {
   resultTitle: $("resultTitle"),
   resultText: $("resultText"),
   resultStars: $("resultStars"),
+  unlockHint: $("unlockHint"),
 };
 
 const ctx = ui.canvas.getContext("2d");
+
+/* ============================================================
+   ПРОГРЕССИЯ (localStorage)
+   ============================================================ */
+function getUnlocked() {
+  try {
+    const raw = localStorage.getItem(COMMON.unlockKey);
+    const n = raw ? parseInt(raw, 10) : 1;
+    if (!Number.isFinite(n)) return 1;
+    return clamp(n, 1, TOTAL_LEVELS);
+  } catch (e) {
+    return 1;
+  }
+}
+
+function setUnlocked(n) {
+  try {
+    localStorage.setItem(COMMON.unlockKey, String(clamp(n, 1, TOTAL_LEVELS)));
+  } catch (e) {
+    /* не критично */
+  }
+}
+
+function bestKeyFor(levelId) {
+  return COMMON.bestKeyPrefix + levelId;
+}
 
 /* ============================================================
    ЭКРАНЫ
@@ -119,33 +264,34 @@ function showScreen(name) {
   ui.arcadePanel.hidden = name !== "arcade";
   ui.resultPanel.hidden = name !== "result";
   ui.levelSelect.hidden = name !== "levels";
+  updateSubtitle();
+}
+
+function updateSubtitle() {
+  if (!ui.levelSubtitle) return;
+  const cfg = currentConfig();
+  ui.levelSubtitle.textContent = "Уровень " + cfg.id + " · " + cfg.name;
 }
 
 function renderLevelSelect() {
-  const levels = [
-    { id: 1, name: "Старт с Земли", desc: "Аркада: метеоры и канистры", open: true },
-    { id: 2, name: "Межпланетный перелёт", desc: "в разработке", open: false },
-    { id: 3, name: "Коррекции", desc: "в разработке", open: false },
-    { id: 4, name: "Прибытие к Юпитеру", desc: "в разработке", open: false },
-    { id: 5, name: "Гравитационный манёвр", desc: "в разработке", open: false },
-    { id: 6, name: "Переход к Каллисто", desc: "в разработке", open: false },
-    { id: 7, name: "Выход на орбиту", desc: "в разработке", open: false },
-    { id: 8, name: "Финальная коррекция", desc: "в разработке", open: false },
-  ];
+  const unlocked = getUnlocked();
   ui.levelGrid.innerHTML = "";
-  for (const lv of levels) {
+  for (const lv of LEVELS) {
+    const open = lv.id <= unlocked;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "level-card" + (lv.open ? "" : " locked");
+    btn.className = "level-card" + (open ? "" : " locked");
     btn.innerHTML =
       '<span class="num">Уровень ' + lv.id + "</span>" +
       '<span class="name">' + lv.name + "</span>" +
-      '<span class="desc">' + lv.desc + "</span>";
+      '<span class="desc">' + (open ? lv.desc : "заблокировано") + "</span>";
     btn.addEventListener("click", function () {
-      if (lv.open) {
+      if (open) {
+        game.currentLevel = lv.id;
+        updateSubtitle();
         showScreen("setup");
       } else {
-        alert("Этот уровень пока в разработке.");
+        alert("Сначала пройдите предыдущий уровень.");
       }
     });
     ui.levelGrid.appendChild(btn);
@@ -157,8 +303,8 @@ function renderLevelSelect() {
    ============================================================ */
 function setDv(value, source) {
   let v = Number(value);
-  if (!Number.isFinite(v)) v = LEVEL1_CONFIG.refDv;
-  v = clamp(v, LEVEL1_CONFIG.dvMin, LEVEL1_CONFIG.dvMax);
+  if (!Number.isFinite(v)) v = COMMON.refDv;
+  v = clamp(v, COMMON.dvMin, COMMON.dvMax);
   v = Math.round(v * 10) / 10;
   game.dv = v;
   if (source !== "range") ui.dvRange.value = String(v);
@@ -172,7 +318,9 @@ function updateDvHint() {
   let msg =
     "Скорость убегания с НОО ≈ " +
     vEsc.toFixed(2) +
-    " км/с. Опорный импульс 6.0 км/с.";
+    " км/с. Опорный импульс " +
+    COMMON.refDv.toFixed(1) +
+    " км/с.";
   if (game.dv < vEsc) msg += " Меньше убегания — аппарат не покинет Землю.";
   else if (game.dv < 4.0) msg += " Слишком медленно, не хватит времени до финиша.";
   else if (game.dv > 8.0) msg += " Быстро, но уклоняться будет труднее.";
@@ -182,7 +330,7 @@ function updateDvHint() {
 function setFuel(value, source) {
   let v = Number(value);
   if (!Number.isFinite(v)) v = 70;
-  v = clamp(v, LEVEL1_CONFIG.fuelMinPct, LEVEL1_CONFIG.fuelMaxPct);
+  v = clamp(v, COMMON.fuelMinPct, COMMON.fuelMaxPct);
   v = Math.round(v / 5) * 5;
   game.fuelPct = v;
   if (source !== "range") ui.fuelRange.value = String(v);
@@ -233,17 +381,20 @@ ui.arcadeResetBtn.addEventListener("click", function () {
    ФАЗА B: АРКАДА
    ============================================================ */
 function startArcade() {
-  const C = LEVEL1_CONFIG;
-  game.fuelStart = game.fuelPct * C.fuelToUnits;
+  const C = currentConfig();
+  showScreen("arcade");
+  resizeCanvasBackingStore();
+
+  game.fuelStart = game.fuelPct * COMMON.fuelToUnits;
   game.fuel = game.fuelStart;
   game.timeSec = 0;
-  game.shipX = C.worldW / 2;
-  game.shipY = C.shipStartY;
+  game.shipX = COMMON.worldW / 2;
+  game.shipY = COMMON.shipStartY;
   game.cansCollected = 0;
   game.meteors = [];
   game.cans = [];
-  game.nextMeteorAt = C.meteorStartDelay;
-  game.nextCanAt = C.canStartDelay;
+  game.nextMeteorAt = COMMON.meteorStartDelay;
+  game.nextCanAt = COMMON.canStartDelay;
   game.pointerActive = false;
   game.pointerX = null;
   game.keys.left = false;
@@ -256,12 +407,13 @@ function startArcade() {
   ui.arcadeResetBtn.hidden = true;
   ui.arcadeHint.textContent = "Веди аппарат пальцем или стрелками ←/→";
 
-  showScreen("arcade");
   updateHud();
   drawArcade();
 
   cancelAnimationFrame(game.rafId);
   game.rafId = requestAnimationFrame(arcadeLoop);
+  // на случай, если конфиг не использовался — подавим предупреждение
+  void C;
 }
 
 function arcadeLoop(ts) {
@@ -280,25 +432,25 @@ function arcadeLoop(ts) {
 }
 
 function shipSpeedUp() {
-  const C = LEVEL1_CONFIG;
-  let v = C.baseSpeed * (game.dv / C.refDv);
-  if (game.fuelPct > C.heavyThresholdPct) v *= C.heavySpeedFactor;
+  const C = currentConfig();
+  let v = C.baseSpeed * (game.dv / COMMON.refDv);
+  if (game.fuelPct > COMMON.heavyThresholdPct) v *= COMMON.heavySpeedFactor;
   return v;
 }
 
 function updateArcade(dt) {
-  const C = LEVEL1_CONFIG;
+  const C = currentConfig();
   game.timeSec += dt;
 
   if (game.pointerActive && game.pointerX !== null) {
     game.shipX += (game.pointerX - game.shipX) * Math.min(1, dt * 12);
-    game.shipX = clamp(game.shipX, C.edgeMargin, C.worldW - C.edgeMargin);
+    game.shipX = clamp(game.shipX, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
   } else if (game.keys.left || game.keys.right) {
     const dir = (game.keys.right ? 1 : 0) - (game.keys.left ? 1 : 0);
     game.shipX = clamp(
-      game.shipX + dir * C.keySpeed * dt,
-      C.edgeMargin,
-      C.worldW - C.edgeMargin
+      game.shipX + dir * COMMON.keySpeed * dt,
+      COMMON.edgeMargin,
+      COMMON.worldW - COMMON.edgeMargin
     );
   }
 
@@ -313,30 +465,30 @@ function updateArcade(dt) {
   if (game.timeSec >= game.nextMeteorAt) {
     game.nextMeteorAt += C.meteorEverySec;
     game.meteors.push({
-      x: rand(C.edgeMargin, C.worldW - C.edgeMargin),
-      y: C.worldH + C.meteorRadius,
+      x: rand(COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin),
+      y: COMMON.worldH + COMMON.meteorRadius,
       vy: -rand(C.meteorSpeedMin, C.meteorSpeedMax),
-      r: C.meteorRadius,
+      r: COMMON.meteorRadius,
     });
   }
 
   if (game.timeSec >= game.nextCanAt) {
     game.nextCanAt += C.canEverySec;
     let x;
-    if (Math.random() < C.canNearShipChance) {
+    if (Math.random() < COMMON.canNearShipChance) {
       x = clamp(
-        game.shipX + rand(-C.canNearShipRange, C.canNearShipRange),
-        C.edgeMargin,
-        C.worldW - C.edgeMargin
+        game.shipX + rand(-COMMON.canNearShipRange, COMMON.canNearShipRange),
+        COMMON.edgeMargin,
+        COMMON.worldW - COMMON.edgeMargin
       );
     } else {
-      x = rand(C.edgeMargin, C.worldW - C.edgeMargin);
+      x = rand(COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
     }
     game.cans.push({
       x: x,
-      y: C.worldH + C.canSize,
-      vy: -rand(C.canSpeedMin, C.canSpeedMax),
-      size: C.canSize,
+      y: COMMON.worldH + COMMON.canSize,
+      vy: -rand(COMMON.canSpeedMin, COMMON.canSpeedMax),
+      size: COMMON.canSize,
     });
   }
 
@@ -366,7 +518,7 @@ function updateArcade(dt) {
     return !c.collected && c.y > -c.size - 4;
   });
 
-  if (game.shipY >= C.finishY) {
+  if (game.shipY >= COMMON.finishY) {
     return endArcade("win", "");
   }
 }
@@ -390,7 +542,7 @@ function endArcade(outcome, reason) {
    ФАЗА C: РЕЗУЛЬТАТ
    ============================================================ */
 function showResult() {
-  const C = LEVEL1_CONFIG;
+  const C = currentConfig();
   const win = game.outcome === "win";
   const remainPct =
     game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
@@ -399,18 +551,20 @@ function showResult() {
   let score = 0;
   let title = "";
   let text = "";
+  let unlockMsg = "";
 
   if (win) {
     stars = 1;
     if (remainPct >= C.star2RemainPct) stars = 2;
     if (remainPct >= C.star3RemainPct) stars = 3;
     score =
-      C.scoreFinish +
-      Math.round(game.fuel * C.scorePerFuel) +
-      game.cansCollected * C.scorePerCan;
-    title = "Успех: финиш достигнут";
+      COMMON.scoreFinish +
+      Math.round(game.fuel * COMMON.scorePerFuel) +
+      game.cansCollected * COMMON.scorePerCan;
+    title = "Успех: уровень " + C.id + " пройден";
     text =
-      "Импульс отлёта " +
+      C.name +
+      ". Импульс отлёта " +
       game.dv.toFixed(1) +
       " км/с, запас топлива " +
       game.fuelPct +
@@ -421,10 +575,24 @@ function showResult() {
       "%. Очки: " +
       score +
       ".";
-    saveBest(score, stars);
+
+    saveBest(C.id, score, stars);
+
+    const unlocked = getUnlocked();
+    if (C.id === unlocked && C.id < TOTAL_LEVELS) {
+      setUnlocked(C.id + 1);
+      unlockMsg = "Открыт уровень " + (C.id + 1) + ": " + LEVELS[C.id].name;
+    } else if (C.id === TOTAL_LEVELS) {
+      unlockMsg = "Все уровни пройдены! Финишная черта взята.";
+    }
   } else {
     title = "Неудача";
     text =
+      "Уровень " +
+      C.id +
+      " (" +
+      C.name +
+      "). " +
       game.loseReason +
       " Попробуйте другой импульс или запас топлива.";
   }
@@ -432,19 +600,21 @@ function showResult() {
   ui.resultTitle.textContent = title;
   ui.resultText.textContent = text;
   ui.resultStars.innerHTML = win ? fmtStars(stars) : "";
+  if (ui.unlockHint) ui.unlockHint.textContent = unlockMsg;
   ui.resultPanel.classList.remove("success", "fail");
   ui.resultPanel.classList.add(win ? "success" : "fail");
 
   showScreen("result");
 }
 
-function saveBest(score, stars) {
+function saveBest(levelId, score, stars) {
   try {
-    const raw = localStorage.getItem(LEVEL1_CONFIG.storageKey);
+    const key = bestKeyFor(levelId);
+    const raw = localStorage.getItem(key);
     const prev = raw ? JSON.parse(raw) : { score: 0, stars: 0 };
     if (score > prev.score || stars > prev.stars) {
       localStorage.setItem(
-        LEVEL1_CONFIG.storageKey,
+        key,
         JSON.stringify({
           score: Math.max(score, prev.score),
           stars: Math.max(stars, prev.stars),
@@ -460,14 +630,14 @@ function saveBest(score, stars) {
    ОТРИСОВКА
    ============================================================ */
 function worldToCanvasX(x) {
-  return (x / LEVEL1_CONFIG.worldW) * ui.canvas.width;
+  return (x / COMMON.worldW) * ui.canvas.width;
 }
 function worldToCanvasY(y) {
-  return ui.canvas.height - (y / LEVEL1_CONFIG.worldH) * ui.canvas.height;
+  return ui.canvas.height - (y / COMMON.worldH) * ui.canvas.height;
 }
 
 function drawArcade() {
-  const C = LEVEL1_CONFIG;
+  const C = currentConfig();
   const w = ui.canvas.width;
   const h = ui.canvas.height;
   ctx.clearRect(0, 0, w, h);
@@ -479,9 +649,9 @@ function drawArcade() {
   ctx.fillRect(0, 0, w, h);
 
   ctx.fillStyle = "#1f3a6b";
-  ctx.fillRect(0, worldToCanvasY(C.shipStartY - 2), w, h);
+  ctx.fillRect(0, worldToCanvasY(COMMON.shipStartY - 2), w, h);
 
-  const fy = worldToCanvasY(C.finishY);
+  const fy = worldToCanvasY(COMMON.finishY);
   ctx.strokeStyle = "#7ee0a3";
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
@@ -497,7 +667,7 @@ function drawArcade() {
   for (const c of game.cans) {
     const cx = worldToCanvasX(c.x);
     const cy = worldToCanvasY(c.y);
-    const s = (c.size / C.worldW) * w;
+    const s = (c.size / COMMON.worldW) * w;
     ctx.fillStyle = "#ffd76a";
     ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
     ctx.strokeStyle = "#a07820";
@@ -508,7 +678,7 @@ function drawArcade() {
   for (const m of game.meteors) {
     const cx = worldToCanvasX(m.x);
     const cy = worldToCanvasY(m.y);
-    const r = (m.r / C.worldW) * w;
+    const r = (m.r / COMMON.worldW) * w;
     ctx.fillStyle = "#ff7b7b";
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(3, r), 0, Math.PI * 2);
@@ -517,7 +687,7 @@ function drawArcade() {
 
   const sx = worldToCanvasX(game.shipX);
   const sy = worldToCanvasY(game.shipY);
-  const size = (2 / C.worldW) * w;   // аппарат меньше (было 3)
+  const size = (2 / COMMON.worldW) * w;
   ctx.fillStyle = "#5aa9ff";
   ctx.beginPath();
   ctx.moveTo(sx, sy - size * 1.6);
@@ -525,15 +695,15 @@ function drawArcade() {
   ctx.lineTo(sx + size, sy + size);
   ctx.closePath();
   ctx.fill();
+  void C;
 }
 
 function updateHud() {
-  const C = LEVEL1_CONFIG;
   const fuelPct = game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
   ui.fuelBar.style.width = clamp(fuelPct, 0, 100) + "%";
   ui.fuelVal.textContent = String(Math.max(0, Math.round(game.fuel)));
   const prog = clamp(
-    (game.shipY - C.shipStartY) / (C.finishY - C.shipStartY),
+    (game.shipY - COMMON.shipStartY) / (COMMON.finishY - COMMON.shipStartY),
     0,
     1
   );
@@ -548,8 +718,8 @@ function updateHud() {
 function canvasPointerToWorldX(clientX) {
   const rect = ui.canvas.getBoundingClientRect();
   const rel = (clientX - rect.left) / rect.width;
-  const x = rel * LEVEL1_CONFIG.worldW;
-  return clamp(x, LEVEL1_CONFIG.edgeMargin, LEVEL1_CONFIG.worldW - LEVEL1_CONFIG.edgeMargin);
+  const x = rel * COMMON.worldW;
+  return clamp(x, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
 }
 
 ui.canvas.addEventListener("pointerdown", function (e) {
@@ -587,8 +757,6 @@ window.addEventListener("keyup", function (e) {
    АДАПТАЦИЯ КАНВАСА ПОД РАЗМЕР ЭКРАНА
    ============================================================ */
 function resizeCanvasBackingStore() {
-  // Подгоняем внутреннее разрешение канваса под его CSS-размер,
-  // чтобы картинка не была размытой на больших экранах.
   const rect = ui.canvas.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
   const dpr = window.devicePixelRatio || 1;
@@ -604,17 +772,10 @@ function resizeCanvasBackingStore() {
 window.addEventListener("resize", resizeCanvasBackingStore);
 window.addEventListener("orientationchange", resizeCanvasBackingStore);
 
-// Вызываем при старте аркады и при инициализации
-const _origStartArcade = startArcade;
-startArcade = function () {
-  showScreen("arcade");
-  resizeCanvasBackingStore();
-  _origStartArcade();
-};
-
 /* ============================================================
    ИНИЦИАЛИЗАЦИЯ
    ============================================================ */
+game.currentLevel = getUnlocked();
 setDv(ui.dvRange.value, "range");
 setFuel(ui.fuelRange.value, "range");
 renderLevelSelect();
