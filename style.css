@@ -265,3 +265,10 @@ canvas#arcadeCanvas {
   .hud { grid-template-columns: 1fr 1fr 1fr; }
   .row input[type="range"] { height: 32px; }
 }
+/* Сообщение об открытии нового уровня */
+#unlockHint {
+  min-height: 1.2em;
+  color: var(--accent-2);
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
