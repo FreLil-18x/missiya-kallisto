@@ -8,30 +8,30 @@ const LEVEL1_CONFIG = {
   worldH: 180,
   finishY: 170,
   shipStartY: 10,
-  baseSpeed: 40,
+  baseSpeed: 14,          // медленнее вверх (было 40)
   refDv: 6.0,
   dvMin: 3.0,
   dvMax: 12.0,
   fuelMinPct: 30,
   fuelMaxPct: 100,
   fuelToUnits: 1,
-  fuelBurnPerSec: 8,
+  fuelBurnPerSec: 3,      // топливо тратится медленнее (было 8)
   heavyThresholdPct: 80,
   heavySpeedFactor: 0.95,
-  meteorSpeedMin: 25,
-  meteorSpeedMax: 40,
+  meteorSpeedMin: 18,     // метеоры чуть медленнее (было 25)
+  meteorSpeedMax: 30,     // было 40
   meteorRadius: 3,
-  meteorEverySec: 1.2,
+  meteorEverySec: 1.4,    // чуть реже (было 1.2)
   meteorStartDelay: 2,
-  canSpeedMin: 20,
-  canSpeedMax: 30,
+  canSpeedMin: 16,        // было 20
+  canSpeedMax: 24,        // было 30
   canSize: 4,
   canEverySec: 3,
   canStartDelay: 4,
   canFuelBonus: 12,
   canNearShipChance: 0.7,
   canNearShipRange: 20,
-  keySpeed: 60,
+  keySpeed: 45,           // управление клавишами чуть медленнее (было 60)
   edgeMargin: 8,
   star2RemainPct: 25,
   star3RemainPct: 50,
@@ -153,7 +153,7 @@ function renderLevelSelect() {
 }
 
 /* ============================================================
-   ФАЗА A: НАСТРОЙКА — ползунки и поля
+   ФАЗА A: НАСТРОЙКА
    ============================================================ */
 function setDv(value, source) {
   let v = Number(value);
@@ -517,7 +517,7 @@ function drawArcade() {
 
   const sx = worldToCanvasX(game.shipX);
   const sy = worldToCanvasY(game.shipY);
-  const size = (3 / C.worldW) * w;
+  const size = (2 / C.worldW) * w;   // аппарат меньше (было 3)
   ctx.fillStyle = "#5aa9ff";
   ctx.beginPath();
   ctx.moveTo(sx, sy - size * 1.6);
