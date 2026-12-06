@@ -209,18 +209,25 @@ body {
   position: relative;
   width: 100%;
 }
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
 canvas#arcadeCanvas {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
-  max-height: calc(100dvh - 260px);
+  max-width: 100%;
+  max-height: calc(100dvh - 230px);
   aspect-ratio: 2 / 3;
-  object-fit: contain;
   background: #060a18;
   border-radius: 12px;
   border: 1px solid var(--border);
   touch-action: none;
-  margin: 0 auto;
 }
 .overlay-btn {
   position: absolute;
