@@ -584,6 +584,35 @@ window.addEventListener("keyup", function (e) {
 });
 
 /* ============================================================
+   АДАПТАЦИЯ КАНВАСА ПОД РАЗМЕР ЭКРАНА
+   ============================================================ */
+function resizeCanvasBackingStore() {
+  // Подгоняем внутреннее разрешение канваса под его CSS-размер,
+  // чтобы картинка не была размытой на больших экранах.
+  const rect = ui.canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  const targetW = Math.round(rect.width * dpr);
+  const targetH = Math.round(rect.height * dpr);
+  if (ui.canvas.width !== targetW || ui.canvas.height !== targetH) {
+    ui.canvas.width = targetW;
+    ui.canvas.height = targetH;
+    if (game.running) drawArcade();
+  }
+}
+
+window.addEventListener("resize", resizeCanvasBackingStore);
+window.addEventListener("orientationchange", resizeCanvasBackingStore);
+
+// Вызываем при старте аркады и при инициализации
+const _origStartArcade = startArcade;
+startArcade = function () {
+  showScreen("arcade");
+  resizeCanvasBackingStore();
+  _origStartArcade();
+};
+
+/* ============================================================
    ИНИЦИАЛИЗАЦИЯ
    ============================================================ */
 setDv(ui.dvRange.value, "range");
