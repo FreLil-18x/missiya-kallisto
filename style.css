@@ -207,16 +207,18 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
 }
 canvas#arcadeCanvas {
   display: block;
   width: auto;
-  height: auto;
+  height: 100%;
   max-width: 100%;
-  max-height: calc(100dvh - 230px);
+  max-height: 100%;
   aspect-ratio: 2 / 3;
   background: #060a18;
   border-radius: 12px;
@@ -263,4 +265,58 @@ canvas#arcadeCanvas {
   .level-grid { grid-template-columns: repeat(4, 1fr); }
   .hud { grid-template-columns: 1fr 1fr 1fr; }
   .row input[type="range"] { height: 32px; }
+}
+/* Аркадная панель занимает ровно высоту экрана минус шапка и футер,
+   чтобы HUD, канвас и подпись влезали без прокрутки. */
+body.arcade-active {
+  overflow: hidden;
+}
+body.arcade-active .app-footer {
+  display: none;
+}
+body.arcade-active .app-header {
+  padding: 8px 12px 4px;
+  gap: 2px;
+}
+body.arcade-active .app-header h1 {
+  font-size: 1.05rem;
+}
+body.arcade-active .app-header .subtitle {
+  font-size: 0.78rem;
+}
+body.arcade-active .app-header .btn.small {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+body.arcade-active .app-main {
+  padding: 6px 8px 8px;
+  gap: 0;
+  min-height: 0;
+}
+body.arcade-active #arcadePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 96px);
+  overflow: hidden;
+}
+body.arcade-active .hud {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  gap: 6px;
+  font-size: 0.75rem;
+}
+body.arcade-active .hud-item {
+  padding: 6px 8px;
+}
+body.arcade-active .hud-item .value {
+  font-size: 0.85rem;
+}
+body.arcade-active #arcadeHint {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.75rem;
 }
