@@ -207,23 +207,25 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   display: flex;
   justify-content: center;
   align-items: center;
+  overflow: hidden;
 }
 canvas#arcadeCanvas {
   display: block;
-  width: auto;
-  height: 100%;
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: auto;
   aspect-ratio: 2 / 3;
   background: #060a18;
   border-radius: 12px;
   border: 1px solid var(--border);
   touch-action: none;
+  object-fit: contain;
 }
 .overlay-btn {
   position: absolute;
@@ -266,7 +268,7 @@ canvas#arcadeCanvas {
   .hud { grid-template-columns: 1fr 1fr 1fr; }
   .row input[type="range"] { height: 32px; }
 }
-/* Аркадная панель занимает ровно высоту экрана минус шапка и футер,
+/* Аркадная панель занимает ровно высоту экрана минус шапка,
    чтобы HUD, канвас и подпись влезали без прокрутки. */
 body.arcade-active {
   overflow: hidden;
@@ -275,32 +277,33 @@ body.arcade-active .app-footer {
   display: none;
 }
 body.arcade-active .app-header {
-  padding: 8px 12px 4px;
+  padding: 6px 12px 2px;
   gap: 2px;
 }
 body.arcade-active .app-header h1 {
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 body.arcade-active .app-header .subtitle {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 body.arcade-active .app-header .btn.small {
-  min-height: 30px;
+  min-height: 28px;
   padding: 4px 10px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
 }
 body.arcade-active .app-main {
-  padding: 6px 8px 8px;
+  padding: 4px 6px 6px;
   gap: 0;
   min-height: 0;
+  height: calc(100dvh - 88px);
 }
 body.arcade-active #arcadePanel {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  height: calc(100dvh - 96px);
-  max-height: calc(100dvh - 96px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 body.arcade-active .hud {
@@ -319,4 +322,5 @@ body.arcade-active #arcadeHint {
   flex: 0 0 auto;
   margin: 0;
   font-size: 0.75rem;
+  text-align: center;
 }
