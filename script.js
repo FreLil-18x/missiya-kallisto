@@ -23,99 +23,99 @@ const LEVELS = [
     id: 2,
     name: "Межпланетный перелёт",
     desc: "Больше метеоров, топливо тает быстрее",
-    baseSpeed: 15,
-    fuelBurnPerSec: 3.2,
-    meteorEverySec: 1.25,
-    meteorSpeedMin: 19,
-    meteorSpeedMax: 32,
-    canEverySec: 3.0,
-    canFuelBonus: 12,
-    star2RemainPct: 27,
-    star3RemainPct: 51,
+    baseSpeed: 16,
+    fuelBurnPerSec: 3.5,
+    meteorEverySec: 1.1,
+    meteorSpeedMin: 20,
+    meteorSpeedMax: 34,
+    canEverySec: 3.1,
+    canFuelBonus: 11,
+    star2RemainPct: 28,
+    star3RemainPct: 52,
   },
   {
     id: 3,
     name: "Коррекции",
     desc: "Плотнее поток метеоров",
-    baseSpeed: 16,
-    fuelBurnPerSec: 3.5,
-    meteorEverySec: 1.1,
-    meteorSpeedMin: 20,
-    meteorSpeedMax: 35,
-    canEverySec: 3.1,
-    canFuelBonus: 11,
-    star2RemainPct: 29,
-    star3RemainPct: 53,
+    baseSpeed: 18,
+    fuelBurnPerSec: 4.0,
+    meteorEverySec: 0.9,
+    meteorSpeedMin: 22,
+    meteorSpeedMax: 38,
+    canEverySec: 3.2,
+    canFuelBonus: 10,
+    star2RemainPct: 31,
+    star3RemainPct: 54,
   },
   {
     id: 4,
     name: "Прибытие к Юпитеру",
     desc: "Метеоры чаще и быстрее",
-    baseSpeed: 17,
-    fuelBurnPerSec: 3.8,
-    meteorEverySec: 0.95,
-    meteorSpeedMin: 21,
-    meteorSpeedMax: 37,
-    canEverySec: 3.2,
-    canFuelBonus: 11,
-    star2RemainPct: 31,
-    star3RemainPct: 55,
+    baseSpeed: 20,
+    fuelBurnPerSec: 4.6,
+    meteorEverySec: 0.75,
+    meteorSpeedMin: 24,
+    meteorSpeedMax: 42,
+    canEverySec: 3.4,
+    canFuelBonus: 10,
+    star2RemainPct: 34,
+    star3RemainPct: 56,
   },
   {
     id: 5,
     name: "Гравитационный манёвр",
     desc: "Плотный поток, топливо на исходе",
-    baseSpeed: 19,
-    fuelBurnPerSec: 4.2,
-    meteorEverySec: 0.8,
-    meteorSpeedMin: 23,
-    meteorSpeedMax: 40,
-    canEverySec: 3.3,
-    canFuelBonus: 10,
-    star2RemainPct: 34,
-    star3RemainPct: 57,
+    baseSpeed: 23,
+    fuelBurnPerSec: 5.3,
+    meteorEverySec: 0.6,
+    meteorSpeedMin: 27,
+    meteorSpeedMax: 46,
+    canEverySec: 3.6,
+    canFuelBonus: 9,
+    star2RemainPct: 38,
+    star3RemainPct: 58,
   },
   {
     id: 6,
     name: "Переход к Каллисто",
     desc: "Лавировать между метеорами",
-    baseSpeed: 21,
-    fuelBurnPerSec: 4.7,
-    meteorEverySec: 0.65,
-    meteorSpeedMin: 25,
-    meteorSpeedMax: 44,
-    canEverySec: 3.5,
-    canFuelBonus: 9,
-    star2RemainPct: 37,
-    star3RemainPct: 60,
+    baseSpeed: 26,
+    fuelBurnPerSec: 6.2,
+    meteorEverySec: 0.48,
+    meteorSpeedMin: 30,
+    meteorSpeedMax: 50,
+    canEverySec: 3.8,
+    canFuelBonus: 8,
+    star2RemainPct: 42,
+    star3RemainPct: 61,
   },
   {
     id: 7,
     name: "Выход на орбиту",
     desc: "Жёстко: метеоры почти без пауз",
-    baseSpeed: 24,
-    fuelBurnPerSec: 5.3,
-    meteorEverySec: 0.5,
-    meteorSpeedMin: 28,
-    meteorSpeedMax: 48,
-    canEverySec: 3.7,
-    canFuelBonus: 8,
-    star2RemainPct: 41,
-    star3RemainPct: 63,
+    baseSpeed: 30,
+    fuelBurnPerSec: 7.2,
+    meteorEverySec: 0.36,
+    meteorSpeedMin: 34,
+    meteorSpeedMax: 55,
+    canEverySec: 4.1,
+    canFuelBonus: 7,
+    star2RemainPct: 46,
+    star3RemainPct: 64,
   },
   {
     id: 8,
     name: "Финальная коррекция",
     desc: "Финальный экзамен: максимум метеоров",
-    baseSpeed: 28,
-    fuelBurnPerSec: 6.0,
-    meteorEverySec: 0.35,
-    meteorSpeedMin: 32,
-    meteorSpeedMax: 54,
-    canEverySec: 4.0,
-    canFuelBonus: 7,
-    star2RemainPct: 45,
-    star3RemainPct: 67,
+    baseSpeed: 35,
+    fuelBurnPerSec: 8.5,
+    meteorEverySec: 0.25,
+    meteorSpeedMin: 38,
+    meteorSpeedMax: 62,
+    canEverySec: 4.5,
+    canFuelBonus: 6,
+    star2RemainPct: 50,
+    star3RemainPct: 68,
   },
 ];
 
@@ -232,25 +232,29 @@ const ctx = ui.canvas.getContext("2d");
 /* ============================================================
    ПРОГРЕССИЯ (localStorage)
    ============================================================ */
+let memoryUnlocked = 1; // запасной вариант, если localStorage недоступен
+
 function getUnlocked() {
   try {
     const raw = localStorage.getItem(COMMON.unlockKey);
-    const n = raw ? parseInt(raw, 10) : 1;
-    if (!Number.isFinite(n)) return 1;
+    if (raw === null) return memoryUnlocked;
+    const n = parseInt(raw, 10);
+    if (!Number.isFinite(n)) return memoryUnlocked;
     return clamp(n, 1, TOTAL_LEVELS);
   } catch (e) {
-    return 1;
+    return memoryUnlocked;
   }
 }
 
 function setUnlocked(n) {
+  const v = clamp(n, 1, TOTAL_LEVELS);
+  memoryUnlocked = Math.max(memoryUnlocked, v);
   try {
-    localStorage.setItem(COMMON.unlockKey, String(clamp(n, 1, TOTAL_LEVELS)));
+    localStorage.setItem(COMMON.unlockKey, String(v));
   } catch (e) {
-    /* не критично */
+    /* localStorage недоступен — работаем через память */
   }
 }
-
 function bestKeyFor(levelId) {
   return COMMON.bestKeyPrefix + levelId;
 }
@@ -277,7 +281,7 @@ function renderLevelSelect() {
   const unlocked = getUnlocked();
   ui.levelGrid.innerHTML = "";
   for (const lv of LEVELS) {
-    const open = true;   // для теста: открыть все уровни
+    const open = lv.id <= unlocked;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "level-card" + (open ? "" : " locked");
@@ -578,8 +582,9 @@ function showResult() {
 
     saveBest(C.id, score, stars);
 
+    // Разблокируем следующий уровень, если он ещё не открыт
     const unlocked = getUnlocked();
-    if (C.id === unlocked && C.id < TOTAL_LEVELS) {
+    if (C.id + 1 > unlocked && C.id < TOTAL_LEVELS) {
       setUnlocked(C.id + 1);
       unlockMsg = "Открыт уровень " + (C.id + 1) + ": " + LEVELS[C.id].name;
     } else if (C.id === TOTAL_LEVELS) {
@@ -775,7 +780,7 @@ window.addEventListener("orientationchange", resizeCanvasBackingStore);
 /* ============================================================
    ИНИЦИАЛИЗАЦИЯ
    ============================================================ */
-game.currentLevel = 1;   // для теста
+game.currentLevel = getUnlocked();
 setDv(ui.dvRange.value, "range");
 setFuel(ui.fuelRange.value, "range");
 renderLevelSelect();
