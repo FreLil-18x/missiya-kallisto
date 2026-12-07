@@ -1,8 +1,7 @@
 "use strict";
 
 /* ============================================================
-   УРОВНИ: один шаблон, разные числа сложности.
-   Уровень 1 — те же числа, что были раньше.
+   УРОВНИ
    ============================================================ */
 const LEVELS = [
   {
@@ -119,7 +118,6 @@ const LEVELS = [
   },
 ];
 
-/* Общие (одинаковые для всех уровней) константы */
 const COMMON = {
   worldW: 100,
   worldH: 180,
@@ -162,8 +160,7 @@ const fmtStars = (n) =>
   "★".repeat(n) + '<span class="empty">' + "★".repeat(3 - n) + "</span>";
 
 function currentConfig() {
-  const id = game.currentLevel;
-  return LEVELS[id - 1] || LEVELS[0];
+  return LEVELS[game.currentLevel - 1] || LEVELS[0];
 }
 
 /* ============================================================
@@ -172,6 +169,7 @@ function currentConfig() {
 const game = {
   screen: "setup",
   currentLevel: 1,
+  pendingLevel: null,
   dv: COMMON.refDv,
   fuelPct: 70,
   running: false,
@@ -192,6 +190,8 @@ const game = {
   rafId: null,
   outcome: null,
   loseReason: "",
+  previewRafId: null,
+  previewStartTs: 0,
 };
 
 /* ============================================================
@@ -199,8 +199,13 @@ const game = {
    ============================================================ */
 const ui = {
   levelSubtitle: $("levelSubtitle"),
+  setupTitle: $("setupTitle"),
   levelSelect: $("levelSelect"),
   levelGrid: $("levelGrid"),
+  previewBlock: $("previewBlock"),
+  previewCanvas: $("previewCanvas"),
+  previewCaption: $("previewCaption"),
+  playLevelBtn: $("playLevelBtn"),
   setupPanel: $("setupPanel"),
   arcadePanel: $("arcadePanel"),
   resultPanel: $("resultPanel"),
@@ -228,11 +233,12 @@ const ui = {
 };
 
 const ctx = ui.canvas.getContext("2d");
+const pctx = ui.previewCanvas.getContext("2d");
 
 /* ============================================================
-   ПРОГРЕССИЯ (localStorage)
+   ПРОГРЕССИЯ
    ============================================================ */
-let memoryUnlocked = 1; // запасной вариант, если localStorage недоступен
+let memoryUnlocked = 1;
 
 function getUnlocked() {
   try {
@@ -255,6 +261,7 @@ function setUnlocked(n) {
     /* localStorage недоступен — работаем через память */
   }
 }
+
 function bestKeyFor(levelId) {
   return COMMON.bestKeyPrefix + levelId;
 }
@@ -268,13 +275,19 @@ function showScreen(name) {
   ui.arcadePanel.hidden = name !== "arcade";
   ui.resultPanel.hidden = name !== "result";
   ui.levelSelect.hidden = name !== "levels";
+  if (name !== "levels") stopPreview();
   updateSubtitle();
 }
 
 function updateSubtitle() {
-  if (!ui.levelSubtitle) return;
-  const cfg = currentConfig();
-  ui.levelSubtitle.textContent = "Уровень " + cfg.id + " · " + cfg.name;
+  if (ui.levelSubtitle) {
+    const cfg = currentConfig();
+    ui.levelSubtitle.textContent = "Уровень " + cfg.id + " · " + cfg.name;
+  }
+  if (ui.setupTitle) {
+    const cfg = currentConfig();
+    ui.setupTitle.textContent = "Уровень " + cfg.id + " · " + cfg.name;
+  }
 }
 
 function renderLevelSelect() {
@@ -285,21 +298,481 @@ function renderLevelSelect() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "level-card" + (open ? "" : " locked");
+    btn.dataset.levelId = String(lv.id);
     btn.innerHTML =
       '<span class="num">Уровень ' + lv.id + "</span>" +
       '<span class="name">' + lv.name + "</span>" +
       '<span class="desc">' + (open ? lv.desc : "заблокировано") + "</span>";
     btn.addEventListener("click", function () {
       if (open) {
-        game.currentLevel = lv.id;
-        updateSubtitle();
-        showScreen("setup");
+        selectLevelForPreview(lv.id);
       } else {
         alert("Сначала пройдите предыдущий уровень.");
       }
     });
     ui.levelGrid.appendChild(btn);
   }
+}
+
+function selectLevelForPreview(levelId) {
+  game.pendingLevel = levelId;
+  // Подсветка выбранной карточки
+  const cards = ui.levelGrid.querySelectorAll(".level-card");
+  cards.forEach(function (c) {
+    c.classList.toggle("selected", c.dataset.levelId === String(levelId));
+  });
+  startPreview(levelId);
+}
+
+/* ============================================================
+   ПРЕДПРОСМОТР (физические схемы, без аркады)
+   ============================================================ */
+const PREVIEWS = [
+  {
+    caption: "Старт с Земли: импульс отлёта → гипербола отхода от Земли.",
+    duration: 3000,
+    draw: drawPreviewEarth,
+  },
+  {
+    caption: "Межпланетный перелёт: гелиоцентрическая коника от орбиты Земли к орбите Юпитера.",
+    duration: 4000,
+    draw: drawPreviewTransfer,
+  },
+  {
+    caption: "Коррекции: короткий импульс в перелёте меняет конику.",
+    duration: 4000,
+    draw: drawPreviewCorrection,
+  },
+  {
+    caption: "Прибытие к Юпитеру: смена центрального тела, переход в систему Юпитера.",
+    duration: 3500,
+    draw: drawPreviewJupiterArrival,
+  },
+  {
+    caption: "Гравитационный манёвр: поворот вектора скорости в системе Юпитера без затрат топлива.",
+    duration: 3500,
+    draw: drawPreviewGravityAssist,
+  },
+  {
+    caption: "Переход к Каллисто: кеплеровская дуга в системе Юпитера до орбиты Каллисто.",
+    duration: 3500,
+    draw: drawPreviewToCallisto,
+  },
+  {
+    caption: "Выход на орбиту: торможение у Каллисто, скорость падает ниже убегания.",
+    duration: 3500,
+    draw: drawPreviewOrbitInsertion,
+  },
+  {
+    caption: "Финальная коррекция: приводим орбиту у Каллисто в допуск.",
+    duration: 3000,
+    draw: drawPreviewFinalCorrection,
+  },
+];
+
+function startPreview(levelId) {
+  const p = PREVIEWS[levelId - 1];
+  if (!p) return;
+  ui.previewBlock.hidden = false;
+  ui.previewCaption.textContent = p.caption;
+  resizePreviewCanvas();
+  cancelAnimationFrame(game.previewRafId);
+  game.previewStartTs = 0;
+  game.previewRafId = requestAnimationFrame(previewLoop);
+}
+
+function stopPreview() {
+  cancelAnimationFrame(game.previewRafId);
+  game.previewRafId = null;
+  if (ui.previewBlock) ui.previewBlock.hidden = true;
+}
+
+function previewLoop(ts) {
+  if (game.screen !== "levels" || game.pendingLevel === null) return;
+  const p = PREVIEWS[game.pendingLevel - 1];
+  if (!p) return;
+  if (!game.previewStartTs) game.previewStartTs = ts;
+  const elapsed = ts - game.previewStartTs;
+  const t = (elapsed % p.duration) / p.duration; // 0..1
+  drawPreviewFrame(game.pendingLevel, t);
+  game.previewRafId = requestAnimationFrame(previewLoop);
+}
+
+function resizePreviewCanvas() {
+  const rect = ui.previewCanvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(rect.width * dpr);
+  const h = Math.round(rect.height * dpr);
+  if (ui.previewCanvas.width !== w || ui.previewCanvas.height !== h) {
+    ui.previewCanvas.width = w;
+    ui.previewCanvas.height = h;
+  }
+}
+
+function drawPreviewFrame(levelId, t) {
+  const w = ui.previewCanvas.width;
+  const h = ui.previewCanvas.height;
+  pctx.clearRect(0, 0, w, h);
+  const grad = pctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#0a1830");
+  grad.addColorStop(1, "#060a18");
+  pctx.fillStyle = grad;
+  pctx.fillRect(0, 0, w, h);
+  const p = PREVIEWS[levelId - 1];
+  if (p && typeof p.draw === "function") {
+    p.draw(pctx, w, h, t);
+  }
+}
+
+/* Общие помощники для схем */
+function pvCircle(c, cx, cy, r, fill, stroke) {
+  c.beginPath();
+  c.arc(cx, cy, r, 0, Math.PI * 2);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = 1;
+    c.stroke();
+  }
+}
+
+function pvLabel(c, x, y, text, color) {
+  c.fillStyle = color || "#9aa4c7";
+  c.font = "12px system-ui, sans-serif";
+  c.fillText(text, x, y);
+}
+
+function pvShip(c, x, y, angle, color) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.fillStyle = color || "#e8ecff";
+  c.beginPath();
+  c.moveTo(7, 0);
+  c.lineTo(-5, 4);
+  c.lineTo(-5, -4);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+/* Уровень 1: Земля + гипербола отхода */
+function drawPreviewEarth(c, w, h, t) {
+  const cx = w / 2;
+  const cy = h * 0.82;
+  const rEarth = Math.min(w, h) * 0.14;
+  pvCircle(c, cx, cy, rEarth, "#2e5aa8", "#5aa9ff");
+  pvLabel(c, cx - 20, cy + rEarth + 16, "Земля", "#9aa4c7");
+  // НОО
+  pvCircle(c, cx, cy, rEarth * 1.35, null, "#3d6dbb");
+  // Гипербола отхода (условно): от НОО вверх
+  const startY = cy - rEarth * 1.35;
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const u = i / 80;
+    const x = cx + Math.sin(u * Math.PI) * (w * 0.28) * (0.3 + u * 0.7);
+    const y = startY - u * (h * 0.7);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.stroke();
+  // Аппарат
+  const u = t;
+  const x = cx + Math.sin(u * Math.PI) * (w * 0.28) * (0.3 + u * 0.7);
+  const y = startY - u * (h * 0.7);
+  pvShip(c, x, y, -Math.PI / 2, "#e8ecff");
+  pvLabel(c, 12, 22, "v∞ ≈ скорость убегания", "#7ee0a3");
+}
+
+/* Уровень 2: Солнце, орбиты Земли и Юпитера, эллипс перелёта */
+function drawPreviewTransfer(c, w, h, t) {
+  const cx = w / 2;
+  const cy = h / 2;
+  pvCircle(c, cx, cy, 10, "#ffd76a");
+  pvLabel(c, cx + 14, cy - 10, "Солнце", "#ffd76a");
+  const rE = Math.min(w, h) * 0.16;
+  const rJ = Math.min(w, h) * 0.4;
+  pvCircle(c, cx, cy, rE, null, "#3d6dbb");
+  pvCircle(c, cx, cy, rJ, null, "#9c7a4a");
+  pvLabel(c, cx + rE + 4, cy - 6, "Земля", "#5aa9ff");
+  pvLabel(c, cx + rJ + 4, cy - 6, "Юпитер", "#e0b877");
+  // Планеты на орбитах (медленно движутся)
+  const aE = t * Math.PI * 2 * 0.5;
+  const aJ = Math.PI * 0.75 + t * Math.PI * 2 * 0.12;
+  pvCircle(c, cx + rE * Math.cos(aE), cy + rE * Math.sin(aE), 5, "#5aa9ff");
+  pvCircle(c, cx + rJ * Math.cos(aJ), cy + rJ * Math.sin(aJ), 8, "#e0b877");
+  // Эллипс перелёта (условный) от Земли к Юпитеру
+  const startA = -Math.PI / 2;
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  const steps = 100;
+  let shipPos = null;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const ang = startA + u * Math.PI * 1.05;
+    const r = rE + (rJ - rE) * Math.sin(u * Math.PI * 0.5);
+    const x = cx + r * Math.cos(ang);
+    const y = cy + r * Math.sin(ang);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+    if (Math.abs(u - t) < 1 / steps) shipPos = { x: x, y: y };
+  }
+  c.stroke();
+  if (shipPos) pvShip(c, shipPos.x, shipPos.y, Math.atan2(shipPos.y - cy, shipPos.x - cx) + Math.PI / 2);
+}
+
+/* Уровень 3: коррекция — излом траектории */
+function drawPreviewCorrection(c, w, h, t) {
+  drawPreviewTransfer(c, w, h, 0.0); // фон
+  const cx = w / 2;
+  const cy = h / 2;
+  const rE = Math.min(w, h) * 0.16;
+  const rJ = Math.min(w, h) * 0.4;
+  const aE = 0;
+  pvCircle(c, cx + rE * Math.cos(aE), cy + rE * Math.sin(aE), 5, "#5aa9ff");
+  // Две дуги: до коррекции и после
+  const startA = -Math.PI / 2;
+  const mid = 0.55;
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  let shipPos = null;
+  let angle = 0;
+  const steps = 100;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const ang = startA + u * Math.PI * 1.05;
+    let r = rE + (rJ - rE) * Math.sin(u * Math.PI * 0.5);
+    if (u > mid) r *= 1.06;
+    const x = cx + r * Math.cos(ang);
+    const y = cy + r * Math.sin(ang);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+    if (Math.abs(u - t) < 1 / steps) {
+      shipPos = { x: x, y: y };
+      angle = Math.atan2(y - cy, x - cx) + Math.PI / 2;
+    }
+  }
+  c.stroke();
+  if (shipPos) pvShip(c, shipPos.x, shipPos.y, angle);
+  // Метка коррекции
+  const uMid = mid;
+  const angMid = startA + uMid * Math.PI * 1.05;
+  const rMid = rE + (rJ - rE) * Math.sin(uMid * Math.PI * 0.5);
+  const mx = cx + rMid * Math.cos(angMid);
+  const my = cy + rMid * Math.sin(angMid);
+  pvCircle(c, mx, my, 6, null, "#ffd76a");
+  pvLabel(c, mx + 10, my - 6, "ΔV", "#ffd76a");
+}
+
+/* Уровень 4: прибытие к Юпитеру */
+function drawPreviewJupiterArrival(c, w, h, t) {
+  const cx = w * 0.75;
+  const cy = h * 0.55;
+  const rJ = Math.min(w, h) * 0.22;
+  pvCircle(c, cx, cy, rJ, "#9c7a4a", "#e0b877");
+  pvLabel(c, cx - 30, cy + rJ + 18, "Юпитер", "#e0b877");
+  pvCircle(c, cx, cy, rJ * 1.5, null, "#5a4a2a");
+  pvLabel(c, cx - 40, cy + rJ * 1.5 + 16, "сфера Хилла", "#9aa4c7");
+  // Аппарат летит слева к Юпитеру
+  const startX = w * 0.08;
+  const endX = cx - rJ * 0.9;
+  const x = startX + (endX - startX) * t;
+  const y = cy - (rJ * 0.4) * (1 - t);
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(startX, cy - rJ * 0.4);
+  c.lineTo(x, y);
+  c.stroke();
+  pvShip(c, x, y, 0);
+  pvLabel(c, 12, 22, "смена центрального тела", "#7ee0a3");
+}
+
+/* Уровень 5: гравманёвр — поворот гиперболы */
+function drawPreviewGravityAssist(c, w, h, t) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const rJ = Math.min(w, h) * 0.14;
+  pvCircle(c, cx, cy, rJ, "#9c7a4a", "#e0b877");
+  pvLabel(c, cx - 28, cy + rJ + 16, "Юпитер", "#e0b877");
+  // Гипербола: входящая прямая, поворот внизу, исходящая
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  const totalSteps = 80;
+  let shipPos = null;
+  let angle = 0;
+  const rp = rJ * 1.4;
+  for (let i = 0; i <= totalSteps; i++) {
+    const u = i / totalSteps;
+    // Параметризуем через угол поворота: от -60° до +60° относительно низа
+    const theta = -Math.PI * 0.5 + (u - 0.5) * Math.PI * 1.2;
+    const r = rp + Math.abs(u - 0.5) * rJ * 3;
+    const x = cx + r * Math.cos(theta) * 1.8;
+    const y = cy + r * Math.sin(theta) * 0.7;
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+    if (Math.abs(u - t) < 1 / totalSteps) {
+      shipPos = { x: x, y: y };
+      angle = Math.atan2(y - cy, x - cx) + Math.PI / 2;
+    }
+  }
+  c.stroke();
+  // Векторы v∞ до и после
+  c.strokeStyle = "#5aa9ff";
+  c.beginPath();
+  c.moveTo(w * 0.1, h * 0.2);
+  c.lineTo(w * 0.3, h * 0.2);
+  c.stroke();
+  pvLabel(c, w * 0.1, h * 0.18, "v∞ до", "#5aa9ff");
+  c.strokeStyle = "#ffd76a";
+  c.beginPath();
+  c.moveTo(w * 0.7, h * 0.2);
+  c.lineTo(w * 0.9, h * 0.35);
+  c.stroke();
+  pvLabel(c, w * 0.7, h * 0.18, "v∞ после", "#ffd76a");
+  if (shipPos) pvShip(c, shipPos.x, shipPos.y, angle);
+}
+
+/* Уровень 6: переход к Каллисто */
+function drawPreviewToCallisto(c, w, h, t) {
+  const cx = w * 0.3;
+  const cy = h / 2;
+  const rJ = Math.min(w, h) * 0.12;
+  pvCircle(c, cx, cy, rJ, "#9c7a4a", "#e0b877");
+  pvLabel(c, cx - 28, cy + rJ + 16, "Юпитер", "#e0b877");
+  const rC = Math.min(w, h) * 0.38;
+  pvCircle(c, cx, cy, rC, null, "#5a8fc7");
+  pvLabel(c, cx + rC + 4, cy - 6, "Каллисто", "#9ac7ff");
+  const aC = -Math.PI / 4;
+  pvCircle(c, cx + rC * Math.cos(aC), cy + rC * Math.sin(aC), 7, "#9ac7ff");
+  // Дуга от Юпитера к Каллисто
+  const startR = rJ * 1.2;
+  const endR = rC * 0.95;
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  let shipPos = null;
+  let angle = 0;
+  for (let i = 0; i <= 80; i++) {
+    const u = i / 80;
+    const r = startR + (endR - startR) * u;
+    const a = -Math.PI / 4 + (1 - u) * Math.PI * 0.15;
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+    if (Math.abs(u - t) < 1 / 80) {
+      shipPos = { x: x, y: y };
+      angle = Math.atan2(y - cy, x - cx) + Math.PI / 2;
+    }
+  }
+  c.stroke();
+  if (shipPos) pvShip(c, shipPos.x, shipPos.y, angle);
+}
+
+/* Уровень 7: выход на орбиту у Каллисто */
+function drawPreviewOrbitInsertion(c, w, h, t) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const rC = Math.min(w, h) * 0.16;
+  pvCircle(c, cx, cy, rC, "#5a8fc7", "#9ac7ff");
+  pvLabel(c, cx - 26, cy + rC + 16, "Каллисто", "#9ac7ff");
+  // Входящая дуга
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 2;
+  c.beginPath();
+  const startX = w * 0.08;
+  const endX = cx - rC * 1.2;
+  const xIn = startX + (endX - startX) * Math.min(1, t * 2);
+  const yIn = cy - (rC * 0.6) * (1 - Math.min(1, t * 2));
+  c.moveTo(startX, cy - rC * 0.6);
+  c.lineTo(xIn, yIn);
+  c.stroke();
+  // Торможение в перицентре, потом эллипс
+  if (t > 0.4) {
+    const u = (t - 0.4) / 0.6;
+    c.strokeStyle = "#ffd76a";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const k = (i / 60) * Math.PI * 2 * u;
+      const r = rC * 1.5;
+      const x = cx + r * Math.cos(k);
+      const y = cy + r * Math.sin(k);
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  // Аппарат
+  let shipX, shipY, angle;
+  if (t <= 0.4) {
+    shipX = xIn;
+    shipY = yIn;
+    angle = 0;
+  } else {
+    const k = ((t - 0.4) / 0.6) * Math.PI * 2;
+    const r = rC * 1.5;
+    shipX = cx + r * Math.cos(k);
+    shipY = cy + r * Math.sin(k);
+    angle = k + Math.PI / 2;
+  }
+  pvShip(c, shipX, shipY, angle);
+  pvLabel(c, 12, 22, t <= 0.4 ? "тормозной импульс" : "орбита замкнулась", "#ffd76a");
+}
+
+/* Уровень 8: финальная коррекция */
+function drawPreviewFinalCorrection(c, w, h, t) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const rC = Math.min(w, h) * 0.12;
+  pvCircle(c, cx, cy, rC, "#5a8fc7", "#9ac7ff");
+  pvLabel(c, cx - 26, cy + rC + 16, "Каллисто", "#9ac7ff");
+  // Эллипс до коррекции
+  const aBefore = rC * 2.2;
+  const bBefore = rC * 1.4;
+  c.strokeStyle = "#7ee0a3";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const k = (i / 80) * Math.PI * 2;
+    const x = cx + aBefore * Math.cos(k);
+    const y = cy + bBefore * Math.sin(k);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.stroke();
+  // После коррекции — почти круг
+  if (t > 0.5) {
+    c.strokeStyle = "#ffd76a";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    const rAfter = rC * 1.8;
+    for (let i = 0; i <= 80; i++) {
+      const k = (i / 80) * Math.PI * 2;
+      const x = cx + rAfter * Math.cos(k);
+      const y = cy + rAfter * Math.sin(k);
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  // Аппарат на орбите
+  const k = t * Math.PI * 2;
+  const r = t > 0.5 ? rC * 1.8 : rC * 2.2;
+  const x = cx + r * Math.cos(k);
+  const y = cy + r * Math.sin(k);
+  pvShip(c, x, y, k + Math.PI / 2);
+  pvLabel(c, 12, 22, t > 0.5 ? "орбита в допуске" : "эллиптическая орбита", "#ffd76a");
 }
 
 /* ============================================================
@@ -380,6 +853,14 @@ ui.retryBtn.addEventListener("click", function () {
 ui.arcadeResetBtn.addEventListener("click", function () {
   startArcade();
 });
+ui.playLevelBtn.addEventListener("click", function () {
+  if (game.pendingLevel !== null) {
+    game.currentLevel = game.pendingLevel;
+    stopPreview();
+    updateSubtitle();
+    showScreen("setup");
+  }
+});
 
 /* ============================================================
    ФАЗА B: АРКАДА
@@ -416,7 +897,6 @@ function startArcade() {
 
   cancelAnimationFrame(game.rafId);
   game.rafId = requestAnimationFrame(arcadeLoop);
-  // на случай, если конфиг не использовался — подавим предупреждение
   void C;
 }
 
@@ -548,8 +1028,7 @@ function endArcade(outcome, reason) {
 function showResult() {
   const C = currentConfig();
   const win = game.outcome === "win";
-  const remainPct =
-    game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
+  const remainPct = game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
 
   let stars = 0;
   let score = 0;
@@ -582,7 +1061,6 @@ function showResult() {
 
     saveBest(C.id, score, stars);
 
-    // Разблокируем следующий уровень, если он ещё не открыт
     const unlocked = getUnlocked();
     if (C.id + 1 > unlocked && C.id < TOTAL_LEVELS) {
       setUnlocked(C.id + 1);
@@ -632,7 +1110,7 @@ function saveBest(levelId, score, stars) {
 }
 
 /* ============================================================
-   ОТРИСОВКА
+   ОТРИСОВКА АРКАДЫ
    ============================================================ */
 function worldToCanvasX(x) {
   return (x / COMMON.worldW) * ui.canvas.width;
@@ -642,7 +1120,6 @@ function worldToCanvasY(y) {
 }
 
 function drawArcade() {
-  const C = currentConfig();
   const w = ui.canvas.width;
   const h = ui.canvas.height;
   ctx.clearRect(0, 0, w, h);
@@ -700,7 +1177,6 @@ function drawArcade() {
   ctx.lineTo(sx + size, sy + size);
   ctx.closePath();
   ctx.fill();
-  void C;
 }
 
 function updateHud() {
@@ -759,7 +1235,7 @@ window.addEventListener("keyup", function (e) {
 });
 
 /* ============================================================
-   АДАПТАЦИЯ КАНВАСА ПОД РАЗМЕР ЭКРАНА
+   АДАПТАЦИЯ КАНВАСОВ
    ============================================================ */
 function resizeCanvasBackingStore() {
   const rect = ui.canvas.getBoundingClientRect();
@@ -774,8 +1250,14 @@ function resizeCanvasBackingStore() {
   }
 }
 
-window.addEventListener("resize", resizeCanvasBackingStore);
-window.addEventListener("orientationchange", resizeCanvasBackingStore);
+window.addEventListener("resize", function () {
+  resizeCanvasBackingStore();
+  if (game.screen === "levels") resizePreviewCanvas();
+});
+window.addEventListener("orientationchange", function () {
+  resizeCanvasBackingStore();
+  if (game.screen === "levels") resizePreviewCanvas();
+});
 
 /* ============================================================
    ИНИЦИАЛИЗАЦИЯ
@@ -785,3 +1267,4 @@ setDv(ui.dvRange.value, "range");
 setFuel(ui.fuelRange.value, "range");
 renderLevelSelect();
 showScreen("setup");
+
