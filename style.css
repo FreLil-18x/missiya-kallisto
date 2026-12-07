@@ -30,7 +30,7 @@ body {
 }
 
 .app-header {
-  padding: 14px 16px 8px;
+  padding: 12px 16px 6px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -39,7 +39,7 @@ body {
 }
 .app-header h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   letter-spacing: 0.5px;
 }
 .subtitle {
@@ -48,10 +48,10 @@ body {
   font-size: 0.85rem;
 }
 .app-header .btn.small {
-  margin-top: 6px;
-  min-height: 36px;
+  margin-top: 4px;
+  min-height: 34px;
   padding: 6px 12px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .app-main {
@@ -59,9 +59,9 @@ body {
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 12px 12px 24px;
+  padding: 10px 12px 20px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .panel {
@@ -118,7 +118,7 @@ body {
   margin-top: 8px;
 }
 .btn {
-  min-height: 46px;
+  min-height: 44px;
   padding: 10px 18px;
   font-size: 1rem;
   font-weight: 600;
@@ -138,49 +138,79 @@ body {
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .disclaimer {
-  margin: 12px 0 0;
-  font-size: 0.75rem;
+  margin: 10px 0 0;
+  font-size: 0.72rem;
   color: var(--muted);
   line-height: 1.4;
 }
 
-/* Экран выбора уровня */
+/* Экран выбора уровня: компактная сетка + предпросмотр снизу */
 .level-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 .level-card {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 10px;
   text-align: left;
   color: var(--text);
   cursor: pointer;
-  font-size: 0.9rem;
-  min-height: 72px;
+  font-size: 0.82rem;
+  min-height: 62px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+}
+.level-card.selected {
+  border-color: var(--accent);
 }
 .level-card .num {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--muted);
 }
 .level-card .name { font-weight: 700; }
-.level-card .desc { font-size: 0.75rem; color: var(--muted); }
+.level-card .desc { font-size: 0.72rem; color: var(--muted); }
 .level-card.locked {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.preview-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+canvas#previewCanvas {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  max-height: calc(100dvh - 460px);
+  aspect-ratio: 5 / 3;
+  object-fit: contain;
+  background: #060a18;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+#previewCaption {
+  text-align: center;
+  min-height: 1.2em;
+}
+#levelSelectDisclaimer { text-align: center; }
 
 /* HUD аркады */
 .hud {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 0.8rem;
 }
 .hud-item {
@@ -208,15 +238,10 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
-}
-.canvas-wrap {
-  position: relative;
-  width: 100%;
   display: flex;
   justify-content: center;
   align-items: flex-start;
 }
-
 canvas#arcadeCanvas {
   display: block;
   width: auto;
@@ -250,25 +275,25 @@ canvas#arcadeCanvas {
   margin: 8px 0;
 }
 .stars .empty { color: var(--border); }
+#unlockHint {
+  min-height: 1.2em;
+  color: var(--accent-2);
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
 
 .app-footer {
-  padding: 12px 16px 24px;
+  padding: 10px 16px 18px;
   text-align: center;
   color: var(--muted);
   font-size: 0.72rem;
 }
 
 @media (min-width: 760px) {
-  .app-main { padding: 20px 20px 40px; }
-  .app-header h1 { font-size: 1.7rem; }
+  .app-main { padding: 16px 20px 28px; }
+  .app-header h1 { font-size: 1.6rem; }
   .level-grid { grid-template-columns: repeat(4, 1fr); }
   .hud { grid-template-columns: 1fr 1fr 1fr; }
   .row input[type="range"] { height: 32px; }
-}
-/* Сообщение об открытии нового уровня */
-#unlockHint {
-  min-height: 1.2em;
-  color: var(--accent-2);
-  font-weight: 600;
-  margin: 8px 0 4px;
+  canvas#previewCanvas { max-height: calc(100dvh - 430px); }
 }
