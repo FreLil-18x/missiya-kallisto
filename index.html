@@ -14,19 +14,26 @@
   </header>
 
   <main class="app-main">
-    <!-- Экран выбора уровня -->
     <section class="panel" id="levelSelect" hidden>
       <h2>Выбор уровня</h2>
       <div class="level-grid" id="levelGrid"></div>
-      <p class="disclaimer">
-        Уровни независимы: каждый — отдельный вызов. Сложность фиксированная.
-        Уровень 1 — аркадная мини-игра (метеоры и канистры — игровая условность).
+
+      <div class="preview-block" id="previewBlock" hidden>
+        <canvas id="previewCanvas" width="600" height="360" aria-label="Предпросмотр участка миссии"></canvas>
+        <p class="hint" id="previewCaption"></p>
+        <div class="actions">
+          <button type="button" id="playLevelBtn" class="btn primary">Играть</button>
+        </div>
+        <p class="disclaimer">Иллюстрация. Числа упрощены; физика — патч-коники, импульсные приближения.</p>
+      </div>
+
+      <p class="disclaimer" id="levelSelectDisclaimer">
+        Уровни открываются по прогрессии: пройдите предыдущий, чтобы открыть следующий.
       </p>
     </section>
 
-    <!-- Фаза A: настройка уровня 1 -->
     <section class="panel" id="setupPanel">
-      <h2>Уровень 1 · Старт с Земли</h2>
+      <h2 id="setupTitle">Уровень 1 · Старт с Земли</h2>
 
       <div class="field">
         <label for="dvDeparture">Импульс отлёта от Земли, км/с</label>
@@ -56,7 +63,6 @@
       </p>
     </section>
 
-    <!-- Фаза B: аркада -->
     <section class="panel" id="arcadePanel" hidden>
       <div class="hud">
         <div class="hud-item">
@@ -77,14 +83,13 @@
       </div>
 
       <div class="canvas-wrap">
-        <canvas id="arcadeCanvas" width="600" height="900" aria-label="Аркада: старт с Земли"></canvas>
+        <canvas id="arcadeCanvas" width="600" height="900" aria-label="Аркада: полёт"></canvas>
         <button type="button" id="arcadeResetBtn" class="btn overlay-btn" hidden>Заново</button>
       </div>
 
       <p class="hint center" id="arcadeHint">Веди аппарат пальцем или стрелками ←/→</p>
     </section>
 
-    <!-- Фаза C: результат -->
     <section class="panel result-panel" id="resultPanel" hidden>
       <h2 id="resultTitle">Результат</h2>
       <p id="resultText"></p>
