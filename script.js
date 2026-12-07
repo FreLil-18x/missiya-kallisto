@@ -389,4 +389,151 @@ function showResult() {
   ui.resultPanel.classList.remove("success", "fail");
   ui.resultPanel.classList.add(win ? "success" : "fail");
 
-  showScreen("
+  showScreen("result");
+}
+
+function saveBest(levelId, score, stars) {
+  try {
+    const key = bestKeyFor(levelId);
+    const raw = localStorage.getItem(key);
+    const prev = raw ? JSON.parse(raw) : { score: 0, stars: 0 };
+    if (score > prev.score || stars > prev.stars) {
+      localStorage.setItem(key, JSON.stringify({ score: Math.max(score, prev.score), stars: Math.max(stars, prev.stars) }));
+    }
+  } catch (e) {}
+}
+
+/* ============================================================
+   ОТРИСОВКА АРКАДЫ
+   ============================================================ */
+function worldToCanvasX(x) { return (x / COMMON.worldW) * ui.canvas.width; }
+function worldToCanvasY(y) { return ui.canvas.height - (y / COMMON.worldH) * ui.canvas.height; }
+
+function drawArcade() {
+  const w = ui.canvas.width;
+  const h = ui.canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#0a1830");
+  grad.addColorStop(1, "#060a18");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = "#1f3a6b";
+  ctx.fillRect(0, worldToCanvasY(COMMON.shipStartY - 2), w, h);
+
+  const fy = worldToCanvasY(COMMON.finishY);
+  ctx.strokeStyle = "#7ee0a3";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(w, fy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#7ee0a3";
+  ctx.font = "14px system-ui, sans-serif";
+  ctx.fillText("Финиш", 8, fy - 6);
+
+  for (const c of game.cans) {
+    const cx = worldToCanvasX(c.x);
+    const cy = worldToCanvasY(c.y);
+    const s = (c.size / COMMON.worldW) * w;
+    ctx.fillStyle = "#ffd76a";
+    ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
+    ctx.strokeStyle = "#a07820";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - s, cy - s, s * 2, s * 2);
+  }
+
+  for (const m of game.meteors) {
+    const cx = worldToCanvasX(m.x);
+    const cy = worldToCanvasY(m.y);
+    const r = (m.r / COMMON.worldW) * w;
+    ctx.fillStyle = "#ff7b7b";
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, r), 0, Math.PI * 2); ctx.fill();
+  }
+
+  const sx = worldToCanvasX(game.shipX);
+  const sy = worldToCanvasY(game.shipY);
+  const size = (2 / COMMON.worldW) * w;
+  ctx.fillStyle = "#5aa9ff";
+  ctx.beginPath();
+  ctx.moveTo(sx, sy - size * 1.6);
+  ctx.lineTo(sx - size, sy + size);
+  ctx.lineTo(sx + size, sy + size);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function updateHud() {
+  const fuelPct = game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
+  ui.fuelBar.style.width = clamp(fuelPct, 0, 100) + "%";
+  ui.fuelVal.textContent = String(Math.max(0, Math.round(game.fuel)));
+  const prog = clamp((game.shipY - COMMON.shipStartY) / (COMMON.finishY - COMMON.shipStartY), 0, 1);
+  ui.progressBar.style.width = prog * 100 + "%";
+  ui.timerVal.textContent = game.timeSec.toFixed(1) + " с";
+  ui.canVal.textContent = String(game.cansCollected);
+}
+
+/* ============================================================
+   ВВОД: палец + клавиатура
+   ============================================================ */
+function canvasPointerToWorldX(clientX) {
+  const rect = ui.canvas.getBoundingClientRect();
+  const rel = (clientX - rect.left) / rect.width;
+  const x = rel * COMMON.worldW;
+  return clamp(x, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
+}
+
+ui.canvas.addEventListener("pointerdown", function (e) {
+  if (!game.running) return;
+  ui.canvas.setPointerCapture(e.pointerId);
+  game.pointerActive = true;
+  game.pointerX = canvasPointerToWorldX(e.clientX);
+  e.preventDefault();
+});
+ui.canvas.addEventListener("pointermove", function (e) {
+  if (!game.running || !game.pointerActive) return;
+  game.pointerX = canvasPointerToWorldX(e.clientX);
+  e.preventDefault();
+});
+function releasePointer() { game.pointerActive = false; game.pointerX = null; }
+ui.canvas.addEventListener("pointerup", releasePointer);
+ui.canvas.addEventListener("pointercancel", releasePointer);
+ui.canvas.addEventListener("pointerleave", releasePointer);
+
+window.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowLeft") game.keys.left = true;
+  if (e.key === "ArrowRight") game.keys.right = true;
+});
+window.addEventListener("keyup", function (e) {
+  if (e.key === "ArrowLeft") game.keys.left = false;
+  if (e.key === "ArrowRight") game.keys.right = false;
+});
+
+/* ============================================================
+   АДАПТАЦИЯ КАНВАСА
+   ============================================================ */
+function resizeCanvasBackingStore() {
+  const rect = ui.canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  const targetW = Math.round(rect.width * dpr);
+  const targetH = Math.round(rect.height * dpr);
+  if (ui.canvas.width !== targetW || ui.canvas.height !== targetH) {
+    ui.canvas.width = targetW;
+    ui.canvas.height = targetH;
+    if (game.running) drawArcade();
+  }
+}
+
+window.addEventListener("resize", resizeCanvasBackingStore);
+window.addEventListener("orientationchange", resizeCanvasBackingStore);
+
+/* ============================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ============================================================ */
+game.currentLevel = getUnlocked();
+setDv(ui.dvRange.value, "range");
+setFuel(ui.fuelRange.value, "range");
+renderLevelSelect();
+showScreen("setup");
