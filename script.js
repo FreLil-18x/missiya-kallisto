@@ -136,6 +136,7 @@ function showScreen(name) {
   ui.arcadePanel.hidden = name !== "arcade";
   ui.resultPanel.hidden = name !== "result";
   ui.levelSelect.hidden = name !== "levels";
+  document.body.classList.toggle("arcade-active", name === "arcade");
   updateSubtitle();
 }
 
