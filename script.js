@@ -5,48 +5,59 @@
    ============================================================ */
 const LEVELS = [
   { id: 1, name: "Старт с Земли", desc: "Аркада: метеоры и канистры",
+    worldH: 400,
     baseSpeed: 14, fuelBurnPerSec: 3.0, meteorEverySec: 1.4,
     meteorSpeedMin: 18, meteorSpeedMax: 30, canEverySec: 3.0,
     canFuelBonus: 12, star2RemainPct: 25, star3RemainPct: 50 },
   { id: 2, name: "Межпланетный перелёт", desc: "Больше метеоров, топливо тает быстрее",
+    worldH: 425,
     baseSpeed: 16, fuelBurnPerSec: 3.5, meteorEverySec: 1.1,
     meteorSpeedMin: 20, meteorSpeedMax: 34, canEverySec: 3.1,
     canFuelBonus: 11, star2RemainPct: 28, star3RemainPct: 52 },
   { id: 3, name: "Коррекции", desc: "Плотнее поток метеоров",
+    worldH: 450,
     baseSpeed: 18, fuelBurnPerSec: 4.0, meteorEverySec: 0.9,
     meteorSpeedMin: 22, meteorSpeedMax: 38, canEverySec: 3.2,
     canFuelBonus: 10, star2RemainPct: 31, star3RemainPct: 54 },
   { id: 4, name: "Прибытие к Юпитеру", desc: "Метеоры чаще и быстрее",
+    worldH: 475,
     baseSpeed: 20, fuelBurnPerSec: 4.6, meteorEverySec: 0.75,
     meteorSpeedMin: 24, meteorSpeedMax: 42, canEverySec: 3.4,
     canFuelBonus: 10, star2RemainPct: 34, star3RemainPct: 56 },
   { id: 5, name: "Гравитационный манёвр", desc: "Плотный поток, топливо на исходе",
+    worldH: 500,
     baseSpeed: 23, fuelBurnPerSec: 5.3, meteorEverySec: 0.6,
     meteorSpeedMin: 27, meteorSpeedMax: 46, canEverySec: 3.6,
     canFuelBonus: 9, star2RemainPct: 38, star3RemainPct: 58 },
   { id: 6, name: "Переход к Каллисто", desc: "Лавировать между метеорами",
+    worldH: 525,
     baseSpeed: 26, fuelBurnPerSec: 6.2, meteorEverySec: 0.48,
     meteorSpeedMin: 30, meteorSpeedMax: 50, canEverySec: 3.8,
     canFuelBonus: 8, star2RemainPct: 42, star3RemainPct: 61 },
   { id: 7, name: "Выход на орбиту", desc: "Жёстко: метеоры почти без пауз",
+    worldH: 550,
     baseSpeed: 30, fuelBurnPerSec: 7.2, meteorEverySec: 0.36,
     meteorSpeedMin: 34, meteorSpeedMax: 55, canEverySec: 4.1,
     canFuelBonus: 7, star2RemainPct: 46, star3RemainPct: 64 },
   { id: 8, name: "Финальная коррекция", desc: "Финальный экзамен: максимум метеоров",
+    worldH: 575,
     baseSpeed: 35, fuelBurnPerSec: 8.5, meteorEverySec: 0.25,
     meteorSpeedMin: 38, meteorSpeedMax: 62, canEverySec: 4.5,
     canFuelBonus: 6, star2RemainPct: 50, star3RemainPct: 68 },
 ];
 
 const COMMON = {
-  worldW: 100, worldH: 180, finishY: 170, shipStartY: 10,
+  worldW: 300,
+  shipStartY: 10,
   refDv: 6.0, dvMin: 3.0, dvMax: 12.0,
+  angleMin: -60, angleMax: 60,
   fuelMinPct: 30, fuelMaxPct: 100, fuelToUnits: 1,
   heavyThresholdPct: 80, heavySpeedFactor: 0.95,
   meteorRadius: 3, meteorStartDelay: 2,
-  canSpeedMin: 16, canSpeedMax: 24, canSize: 4, canStartDelay: 4,
+  canSpeedMin: 0, canSpeedMax: 0, canSize: 4, canStartDelay: 4,
   canNearShipChance: 0.7, canNearShipRange: 20,
   keySpeed: 45, edgeMargin: 8,
+  cameraDeadZone: 0.2, cameraSmoothing: 0.1,
   scoreFinish: 100, scorePerFuel: 2, scorePerCan: 15,
   unlockKey: "kallisto_unlocked", bestKeyPrefix: "kallisto_best_l",
 };
@@ -73,12 +84,16 @@ function currentConfig() {
    ============================================================ */
 const game = {
   screen: "setup", currentLevel: 1,
-  dv: COMMON.refDv, fuelPct: 70, running: false,
-  timeSec: 0, shipX: COMMON.worldW / 2, shipY: COMMON.shipStartY,
+  dv: COMMON.refDv, fuelPct: 70, angle: 0,
+  running: false,
+  timeSec: 0,
+  shipX: COMMON.worldW / 2, shipY: COMMON.shipStartY,
+  worldW: COMMON.worldW, worldH: 400, finishY: 380,
+  camX: COMMON.worldW / 2, camY: 0,
   fuel: 0, fuelStart: 0, cansCollected: 0,
   meteors: [], cans: [], nextMeteorAt: 0, nextCanAt: 0,
-  pointerActive: false, pointerX: null,
-  keys: { left: false, right: false },
+  pointerActive: false, pointerX: null, pointerY: null,
+  keys: { left: false, right: false, up: false, down: false },
   lastTs: 0, rafId: null, outcome: null, loseReason: "",
 };
 
@@ -91,16 +106,23 @@ const ui = {
   setupPanel: $("setupPanel"), arcadePanel: $("arcadePanel"), resultPanel: $("resultPanel"),
   dvRange: $("dvDeparture"), dvNum: $("dvDepartureNum"), dvHint: $("dvHint"),
   fuelRange: $("fuelStart"), fuelNum: $("fuelStartNum"),
+  angleRange: $("angleStart"), angleNum: $("angleStartNum"),
+  anglePreview: $("anglePreview"),
   launchBtn: $("launchBtn"), toLevelsBtn: $("toLevelsBtn"),
-  arcadeResetBtn: $("arcadeResetBtn"), retryBtn: $("retryBtn"), levelsBtn: $("levelsBtn"),
+  boundsOverlay: $("boundsOverlay"), boundsOverlayText: $("boundsOverlayText"),
+  boundsResetBtn: $("boundsResetBtn"),
+  arcadeResetBtn: null,
+  retryBtn: $("retryBtn"), levelsBtn: $("levelsBtn"),
   canvas: $("arcadeCanvas"),
-  fuelBar: $("fuelBar"), fuelVal: $("fuelVal"), progressBar: $("progressBar"),
+  fuelBar: $("fuelBar"), fuelVal: $("fuelVal"),
+  distVal: $("distVal"),
   timerVal: $("timerVal"), canVal: $("canVal"), arcadeHint: $("arcadeHint"),
   resultTitle: $("resultTitle"), resultText: $("resultText"),
   resultStars: $("resultStars"), unlockHint: $("unlockHint"),
 };
 
 const ctx = ui.canvas.getContext("2d");
+const actx = ui.anglePreview.getContext("2d");
 
 /* ============================================================
    ПРОГРЕССИЯ
@@ -206,12 +228,66 @@ function setFuel(value, source) {
   if (source !== "number") ui.fuelNum.value = String(v);
 }
 
+function setAngle(value, source) {
+  let v = Number(value);
+  if (!Number.isFinite(v)) v = 0;
+  v = clamp(v, COMMON.angleMin, COMMON.angleMax);
+  v = Math.round(v / 5) * 5;
+  game.angle = v;
+  if (source !== "range") ui.angleRange.value = String(v);
+  if (source !== "number") ui.angleNum.value = String(v);
+  drawAnglePreview();
+}
+
+function drawAnglePreview() {
+  const w = ui.anglePreview.width;
+  const h = ui.anglePreview.height;
+  actx.clearRect(0, 0, w, h);
+  actx.fillStyle = "#060a18";
+  actx.fillRect(0, 0, w, h);
+  const cx = w / 2;
+  const cy = h * 0.82;
+  // Стартовая точка
+  actx.fillStyle = "#5aa9ff";
+  actx.beginPath();
+  actx.arc(cx, cy, 5, 0, Math.PI * 2);
+  actx.fill();
+  // Стрелка направления
+  const len = Math.min(w, h) * 0.55;
+  const rad = (game.angle - 90) * Math.PI / 180;
+  const ex = cx + Math.cos(rad) * len;
+  const ey = cy + Math.sin(rad) * len;
+  actx.strokeStyle = "#7ee0a3";
+  actx.lineWidth = 3;
+  actx.beginPath();
+  actx.moveTo(cx, cy);
+  actx.lineTo(ex, ey);
+  actx.stroke();
+  // Наконечник
+  const head = 10;
+  const a = Math.atan2(ey - cy, ex - cx);
+  actx.fillStyle = "#7ee0a3";
+  actx.beginPath();
+  actx.moveTo(ex, ey);
+  actx.lineTo(ex - head * Math.cos(a - 0.4), ey - head * Math.sin(a - 0.4));
+  actx.lineTo(ex - head * Math.cos(a + 0.4), ey - head * Math.sin(a + 0.4));
+  actx.closePath();
+  actx.fill();
+  // Подпись
+  actx.fillStyle = "#9aa4c7";
+  actx.font = "12px system-ui, sans-serif";
+  actx.fillText("угол: " + game.angle + "°", 8, 16);
+}
+
 ui.dvRange.addEventListener("input", function (e) { setDv(e.target.value, "range"); });
 ui.dvNum.addEventListener("input", function (e) { setDv(e.target.value, "number"); });
 ui.dvNum.addEventListener("blur", function (e) { setDv(e.target.value, "number"); });
 ui.fuelRange.addEventListener("input", function (e) { setFuel(e.target.value, "range"); });
 ui.fuelNum.addEventListener("input", function (e) { setFuel(e.target.value, "number"); });
 ui.fuelNum.addEventListener("blur", function (e) { setFuel(e.target.value, "number"); });
+ui.angleRange.addEventListener("input", function (e) { setAngle(e.target.value, "range"); });
+ui.angleNum.addEventListener("input", function (e) { setAngle(e.target.value, "number"); });
+ui.angleNum.addEventListener("blur", function (e) { setAngle(e.target.value, "number"); });
 
 /* ============================================================
    КНОПКИ
@@ -220,20 +296,27 @@ ui.launchBtn.addEventListener("click", function () { startArcade(); });
 ui.toLevelsBtn.addEventListener("click", function () { renderLevelSelect(); showScreen("levels"); });
 ui.levelsBtn.addEventListener("click", function () { renderLevelSelect(); showScreen("levels"); });
 ui.retryBtn.addEventListener("click", function () { showScreen("setup"); });
-ui.arcadeResetBtn.addEventListener("click", function () { startArcade(); });
+ui.boundsResetBtn.addEventListener("click", function () { startArcade(); });
 
 /* ============================================================
    АРКАДА
    ============================================================ */
 function startArcade() {
+  const C = currentConfig();
   showScreen("arcade");
   resizeCanvasBackingStore();
+
+  game.worldW = COMMON.worldW;
+  game.worldH = C.worldH;
+  game.finishY = C.worldH - 20;
 
   game.fuelStart = game.fuelPct * COMMON.fuelToUnits;
   game.fuel = game.fuelStart;
   game.timeSec = 0;
-  game.shipX = COMMON.worldW / 2;
+  game.shipX = game.worldW / 2;
   game.shipY = COMMON.shipStartY;
+  game.camX = game.shipX;
+  game.camY = game.shipY;
   game.cansCollected = 0;
   game.meteors = [];
   game.cans = [];
@@ -241,15 +324,18 @@ function startArcade() {
   game.nextCanAt = COMMON.canStartDelay;
   game.pointerActive = false;
   game.pointerX = null;
+  game.pointerY = null;
   game.keys.left = false;
   game.keys.right = false;
+  game.keys.up = false;
+  game.keys.down = false;
   game.lastTs = 0;
   game.outcome = null;
   game.loseReason = "";
   game.running = true;
 
-  ui.arcadeResetBtn.hidden = true;
-  ui.arcadeHint.textContent = "Веди аппарат пальцем или стрелками ←/→";
+  ui.boundsOverlay.hidden = true;
+  ui.arcadeHint.textContent = "Веди аппарат пальцем или стрелками ←/→/↑/↓";
 
   updateHud();
   drawArcade();
@@ -280,49 +366,79 @@ function updateArcade(dt) {
   const C = currentConfig();
   game.timeSec += dt;
 
-  if (game.pointerActive && game.pointerX !== null) {
+  // Управление: палец
+  if (game.pointerActive && game.pointerX !== null && game.pointerY !== null) {
     game.shipX += (game.pointerX - game.shipX) * Math.min(1, dt * 12);
-    game.shipX = clamp(game.shipX, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
-  } else if (game.keys.left || game.keys.right) {
-    const dir = (game.keys.right ? 1 : 0) - (game.keys.left ? 1 : 0);
-    game.shipX = clamp(game.shipX + dir * COMMON.keySpeed * dt, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
+    game.shipY += (game.pointerY - game.shipY) * Math.min(1, dt * 12);
+  } else {
+    // Клавиатура
+    const dirX = (game.keys.right ? 1 : 0) - (game.keys.left ? 1 : 0);
+    const dirY = (game.keys.up ? 1 : 0) - (game.keys.down ? 1 : 0);
+    game.shipX += dirX * COMMON.keySpeed * dt;
+    game.shipY += dirY * COMMON.keySpeed * dt;
   }
 
-  game.shipY += shipSpeedUp() * dt;
+  // Автоматическое движение вверх по углу старта
+  const spd = shipSpeedUp();
+  const rad = game.angle * Math.PI / 180;
+  game.shipX += Math.sin(rad) * spd * dt;
+  game.shipY += Math.cos(rad) * spd * dt;
+
+  // Границы мира по X
+  if (game.shipX < COMMON.edgeMargin || game.shipX > game.worldW - COMMON.edgeMargin) {
+    return endArcade("bounds", "Выход за пределы траектории.");
+  }
+  game.shipX = clamp(game.shipX, COMMON.edgeMargin, game.worldW - COMMON.edgeMargin);
+
+  // Границы по Y
+  game.shipY = clamp(game.shipY, COMMON.shipStartY, game.finishY);
+
+  // Камера с мёртвой зоной
+  updateCamera();
+
+  // Топливо
   game.fuel -= C.fuelBurnPerSec * dt;
   if (game.fuel <= 0) { game.fuel = 0; return endArcade("lose", "Топливо закончилось до финиша."); }
 
+  // Метеоры
   if (game.timeSec >= game.nextMeteorAt) {
     game.nextMeteorAt += C.meteorEverySec;
     game.meteors.push({
-      x: rand(COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin),
-      y: COMMON.worldH + COMMON.meteorRadius,
+      x: rand(COMMON.edgeMargin, game.worldW - COMMON.edgeMargin),
+      y: game.finishY + COMMON.meteorRadius,
       vy: -rand(C.meteorSpeedMin, C.meteorSpeedMax),
       r: COMMON.meteorRadius,
     });
   }
 
+  // Канистры — стоят в мире
   if (game.timeSec >= game.nextCanAt) {
     game.nextCanAt += C.canEverySec;
     let x;
     if (Math.random() < COMMON.canNearShipChance) {
-      x = clamp(game.shipX + rand(-COMMON.canNearShipRange, COMMON.canNearShipRange), COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
+      x = clamp(game.shipX + rand(-COMMON.canNearShipRange, COMMON.canNearShipRange), COMMON.edgeMargin, game.worldW - COMMON.edgeMargin);
     } else {
-      x = rand(COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
+      x = rand(COMMON.edgeMargin, game.worldW - COMMON.edgeMargin);
     }
-    game.cans.push({ x: x, y: COMMON.worldH + COMMON.canSize, vy: -rand(COMMON.canSpeedMin, COMMON.canSpeedMax), size: COMMON.canSize });
+    game.cans.push({
+      x: x,
+      y: clamp(game.shipY + rand(60, 120), COMMON.shipStartY, game.finishY - 10),
+      vy: 0,
+      size: COMMON.canSize,
+    });
   }
 
+  // Столкновения с метеорами
   for (const m of game.meteors) {
     m.y += m.vy * dt;
     const dx = m.x - game.shipX;
     const dy = m.y - game.shipY;
     if (dx * dx + dy * dy < (m.r + 2) * (m.r + 2)) return endArcade("lose", "Столкновение с метеором.");
   }
-  game.meteors = game.meteors.filter(function (m) { return m.y > -m.r - 4; });
+  game.meteors = game.meteors.filter(function (m) { return m.y > COMMON.shipStartY - 40; });
 
+  // Подбор канистр
   for (const c of game.cans) {
-    c.y += c.vy * dt;
     const dx = c.x - game.shipX;
     const dy = c.y - game.shipY;
     if (Math.abs(dx) < c.size + 2 && Math.abs(dy) < c.size + 2) {
@@ -331,9 +447,35 @@ function updateArcade(dt) {
       game.cansCollected += 1;
     }
   }
-  game.cans = game.cans.filter(function (c) { return !c.collected && c.y > -c.size - 4; });
+  game.cans = game.cans.filter(function (c) { return !c.collected; });
 
-  if (game.shipY >= COMMON.finishY) return endArcade("win", "");
+  // Финиш
+  if (game.shipY >= game.finishY) return endArcade("win", "");
+}
+
+function updateCamera() {
+  const cw = ui.canvas.width;
+  const ch = ui.canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+
+  // Мёртвая зона в экранных пикселях
+  const dzX = (cw / dpr) * COMMON.cameraDeadZone;
+  const dzY = (ch / dpr) * COMMON.cameraDeadZone;
+
+  // Перевод мира в экранные координаты
+  const screenX = (game.shipX - game.camX) * (cw / game.worldW) + cw / 2;
+  const screenY = ch - ((game.shipY - game.camY) * (ch / game.worldH) + ch / 2);
+
+  // Если аппарат вышел из мёртвой зоны — подвинуть камеру
+  let targetCamX = game.camX;
+  let targetCamY = game.camY;
+  if (screenX < cw / 2 - dzX) targetCamX = game.camX - (cw / 2 - dzX - screenX) * (game.worldW / cw);
+  if (screenX > cw / 2 + dzX) targetCamX = game.camX + (screenX - cw / 2 - dzX) * (game.worldW / cw);
+  if (screenY < ch / 2 - dzY) targetCamY = game.camY - (ch / 2 - dzY - screenY) * (game.worldH / ch);
+  if (screenY > ch / 2 + dzY) targetCamY = game.camY + (screenY - ch / 2 - dzY) * (game.worldH / ch);
+
+  game.camX += (targetCamX - game.camX) * COMMON.cameraSmoothing;
+  game.camY += (targetCamY - game.camY) * COMMON.cameraSmoothing;
 }
 
 function endArcade(outcome, reason) {
@@ -341,9 +483,12 @@ function endArcade(outcome, reason) {
   game.outcome = outcome;
   game.loseReason = reason;
   cancelAnimationFrame(game.rafId);
-  ui.arcadeResetBtn.hidden = false;
   drawArcade();
-  if (outcome === "lose") {
+  if (outcome === "bounds") {
+    ui.boundsOverlayText.textContent = reason;
+    ui.boundsOverlay.hidden = false;
+    setTimeout(showResult, 1200);
+  } else if (outcome === "lose") {
     ui.arcadeHint.textContent = "Неудача: " + reason + " Нажмите «Заново».";
     setTimeout(showResult, 600);
   } else {
@@ -367,9 +512,9 @@ function showResult() {
     if (remainPct >= C.star3RemainPct) stars = 3;
     score = COMMON.scoreFinish + Math.round(game.fuel * COMMON.scorePerFuel) + game.cansCollected * COMMON.scorePerCan;
     title = "Успех: уровень " + C.id + " пройден";
-    text = C.name + ". Импульс отлёта " + game.dv.toFixed(1) + " км/с, запас топлива " + game.fuelPct +
-      "%. Собрано канистр: " + game.cansCollected + ". Остаток топлива: " + remainPct.toFixed(0) +
-      "%. Очки: " + score + ".";
+    text = C.name + ". Импульс отлёта " + game.dv.toFixed(1) + " км/с, угол " + game.angle +
+      "°, запас топлива " + game.fuelPct + "%. Собрано канистр: " + game.cansCollected +
+      ". Остаток топлива: " + remainPct.toFixed(0) + "%. Очки: " + score + ".";
     saveBest(C.id, score, stars);
     const unlocked = getUnlocked();
     if (C.id + 1 > unlocked && C.id < TOTAL_LEVELS) {
@@ -380,7 +525,7 @@ function showResult() {
     }
   } else {
     title = "Неудача";
-    text = "Уровень " + C.id + " (" + C.name + "). " + game.loseReason + " Попробуйте другой импульс или запас топлива.";
+    text = "Уровень " + C.id + " (" + C.name + "). " + game.loseReason + " Попробуйте другой угол, импульс или запас топлива.";
   }
 
   ui.resultTitle.textContent = title;
@@ -407,8 +552,13 @@ function saveBest(levelId, score, stars) {
 /* ============================================================
    ОТРИСОВКА АРКАДЫ
    ============================================================ */
-function worldToCanvasX(x) { return (x / COMMON.worldW) * ui.canvas.width; }
-function worldToCanvasY(y) { return ui.canvas.height - (y / COMMON.worldH) * ui.canvas.height; }
+function worldToScreen(x, y) {
+  const w = ui.canvas.width;
+  const h = ui.canvas.height;
+  const sx = (x - game.camX) * (w / game.worldW) + w / 2;
+  const sy = h - ((y - game.camY) * (h / game.worldH) + h / 2);
+  return { x: sx, y: sy };
+}
 
 function drawArcade() {
   const w = ui.canvas.width;
@@ -421,56 +571,96 @@ function drawArcade() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
+  // Земля внизу мира
+  const ground = worldToScreen(0, COMMON.shipStartY - 2);
   ctx.fillStyle = "#1f3a6b";
-  ctx.fillRect(0, worldToCanvasY(COMMON.shipStartY - 2), w, h);
+  ctx.fillRect(0, ground.y, w, h - ground.y);
 
-  const fy = worldToCanvasY(COMMON.finishY);
+  // Старт
+  const startPos = worldToScreen(game.worldW / 2, COMMON.shipStartY);
+  ctx.fillStyle = "#7ee0a3";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText("СТАРТ", startPos.x - 30, ground.y - 6);
+
+  // Финиш
+  const finish = worldToScreen(0, game.finishY);
   ctx.strokeStyle = "#7ee0a3";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 6]);
-  ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(w, fy); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 8]);
+  ctx.beginPath();
+  ctx.moveTo(0, finish.y);
+  ctx.lineTo(w, finish.y);
+  ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = "#7ee0a3";
-  ctx.font = "14px system-ui, sans-serif";
-  ctx.fillText("Финиш", 8, fy - 6);
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText("ФИНИШ", 8, finish.y - 6);
 
+  // Канистры
   for (const c of game.cans) {
-    const cx = worldToCanvasX(c.x);
-    const cy = worldToCanvasY(c.y);
-    const s = (c.size / COMMON.worldW) * w;
+    const pos = worldToScreen(c.x, c.y);
+    const s = (c.size / game.worldW) * w;
     ctx.fillStyle = "#ffd76a";
-    ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
+    ctx.fillRect(pos.x - s, pos.y - s, s * 2, s * 2);
     ctx.strokeStyle = "#a07820";
     ctx.lineWidth = 1;
-    ctx.strokeRect(cx - s, cy - s, s * 2, s * 2);
+    ctx.strokeRect(pos.x - s, pos.y - s, s * 2, s * 2);
   }
 
+  // Метеоры
   for (const m of game.meteors) {
-    const cx = worldToCanvasX(m.x);
-    const cy = worldToCanvasY(m.y);
-    const r = (m.r / COMMON.worldW) * w;
+    const pos = worldToScreen(m.x, m.y);
+    const r = (m.r / game.worldW) * w;
     ctx.fillStyle = "#ff7b7b";
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, r), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, Math.max(3, r), 0, Math.PI * 2); ctx.fill();
   }
 
-  const sx = worldToCanvasX(game.shipX);
-  const sy = worldToCanvasY(game.shipY);
-  const size = (2 / COMMON.worldW) * w;
+  // Аппарат
+  const sp = worldToScreen(game.shipX, game.shipY);
+  const size = (3 / game.worldW) * w;
   ctx.fillStyle = "#5aa9ff";
   ctx.beginPath();
-  ctx.moveTo(sx, sy - size * 1.6);
-  ctx.lineTo(sx - size, sy + size);
-  ctx.lineTo(sx + size, sy + size);
+  ctx.moveTo(sp.x, sp.y - size * 1.6);
+  ctx.lineTo(sp.x - size, sp.y + size);
+  ctx.lineTo(sp.x + size, sp.y + size);
   ctx.closePath();
   ctx.fill();
+
+  // Стрелка на финиш (в правом верхнем углу)
+  drawFinishArrow(w, h);
+}
+
+function drawFinishArrow(w, h) {
+  const shipScreen = worldToScreen(game.shipX, game.shipY);
+  const finishScreen = worldToScreen(game.worldW / 2, game.finishY);
+  const dx = finishScreen.x - shipScreen.x;
+  const dy = finishScreen.y - shipScreen.y;
+  const ang = Math.atan2(dy, dx);
+  const R = Math.min(w, h) * 0.08;
+  const ax = w - R - 16;
+  const ay = R + 16;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(ang);
+  ctx.fillStyle = "rgba(126, 224, 163, 0.85)";
+  ctx.beginPath();
+  ctx.moveTo(R * 0.6, 0);
+  ctx.lineTo(-R * 0.4, R * 0.4);
+  ctx.lineTo(-R * 0.4, -R * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "rgba(126, 224, 163, 0.85)";
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.fillText("финиш", ax - 18, ay + R + 12);
 }
 
 function updateHud() {
   const fuelPct = game.fuelStart > 0 ? (game.fuel / game.fuelStart) * 100 : 0;
   ui.fuelBar.style.width = clamp(fuelPct, 0, 100) + "%";
   ui.fuelVal.textContent = String(Math.max(0, Math.round(game.fuel)));
-  const prog = clamp((game.shipY - COMMON.shipStartY) / (COMMON.finishY - COMMON.shipStartY), 0, 1);
-  ui.progressBar.style.width = prog * 100 + "%";
+  const dist = Math.max(0, Math.round(game.finishY - game.shipY));
+  ui.distVal.textContent = dist + " ед.";
   ui.timerVal.textContent = game.timeSec.toFixed(1) + " с";
   ui.canVal.textContent = String(game.cansCollected);
 }
@@ -478,26 +668,39 @@ function updateHud() {
 /* ============================================================
    ВВОД: палец + клавиатура
    ============================================================ */
-function canvasPointerToWorldX(clientX) {
+function canvasPointerToWorld(clientX, clientY) {
   const rect = ui.canvas.getBoundingClientRect();
-  const rel = (clientX - rect.left) / rect.width;
-  const x = rel * COMMON.worldW;
-  return clamp(x, COMMON.edgeMargin, COMMON.worldW - COMMON.edgeMargin);
+  const relX = (clientX - rect.left) / rect.width;
+  const relY = (clientY - rect.top) / rect.height;
+  const w = ui.canvas.width;
+  const h = ui.canvas.height;
+  const sx = relX * w;
+  const sy = relY * h;
+  const worldX = (sx - w / 2) / (w / game.worldW) + game.camX;
+  const worldY = (h / 2 - sy) / (h / game.worldH) + game.camY;
+  return {
+    x: clamp(worldX, COMMON.edgeMargin, game.worldW - COMMON.edgeMargin),
+    y: clamp(worldY, COMMON.shipStartY, game.finishY),
+  };
 }
 
 ui.canvas.addEventListener("pointerdown", function (e) {
   if (!game.running) return;
   ui.canvas.setPointerCapture(e.pointerId);
   game.pointerActive = true;
-  game.pointerX = canvasPointerToWorldX(e.clientX);
+  const p = canvasPointerToWorld(e.clientX, e.clientY);
+  game.pointerX = p.x;
+  game.pointerY = p.y;
   e.preventDefault();
 });
 ui.canvas.addEventListener("pointermove", function (e) {
   if (!game.running || !game.pointerActive) return;
-  game.pointerX = canvasPointerToWorldX(e.clientX);
+  const p = canvasPointerToWorld(e.clientX, e.clientY);
+  game.pointerX = p.x;
+  game.pointerY = p.y;
   e.preventDefault();
 });
-function releasePointer() { game.pointerActive = false; game.pointerX = null; }
+function releasePointer() { game.pointerActive = false; game.pointerX = null; game.pointerY = null; }
 ui.canvas.addEventListener("pointerup", releasePointer);
 ui.canvas.addEventListener("pointercancel", releasePointer);
 ui.canvas.addEventListener("pointerleave", releasePointer);
@@ -505,10 +708,14 @@ ui.canvas.addEventListener("pointerleave", releasePointer);
 window.addEventListener("keydown", function (e) {
   if (e.key === "ArrowLeft") game.keys.left = true;
   if (e.key === "ArrowRight") game.keys.right = true;
+  if (e.key === "ArrowUp") game.keys.up = true;
+  if (e.key === "ArrowDown") game.keys.down = true;
 });
 window.addEventListener("keyup", function (e) {
   if (e.key === "ArrowLeft") game.keys.left = false;
   if (e.key === "ArrowRight") game.keys.right = false;
+  if (e.key === "ArrowUp") game.keys.up = false;
+  if (e.key === "ArrowDown") game.keys.down = false;
 });
 
 /* ============================================================
@@ -536,5 +743,6 @@ window.addEventListener("orientationchange", resizeCanvasBackingStore);
 game.currentLevel = getUnlocked();
 setDv(ui.dvRange.value, "range");
 setFuel(ui.fuelRange.value, "range");
+setAngle(ui.angleRange.value, "range");
 renderLevelSelect();
 showScreen("setup");
