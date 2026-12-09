@@ -2,330 +2,114 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#081323">
-  <meta name="description" content="Миссия Каллисто — учебная космическая игра.">
-  <title>Миссия Каллисто — Космическая экспедиция</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Миссия Каллисто</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Миссия Каллисто">
-        <span class="brand-icon">✦</span>
-        <span>
-          <strong>МИССИЯ КАЛЛИСТО</strong>
-          <small>КОСМИЧЕСКАЯ ЭКСПЕДИЦИЯ</small>
-        </span>
-      </a>
+  <header class="app-header">
+    <h1>Миссия Каллисто</h1>
+    <p class="subtitle" id="levelSubtitle">Уровень 1 · Старт с Земли</p>
+    <button type="button" class="btn small" id="toLevelsBtn">К выбору уровня</button>
+  </header>
 
-      <div class="top-status">
-        <span class="status-dot"></span>
-        УЧЕБНЫЙ СИМУЛЯТОР
+  <main class="app-main">
+    <section class="panel" id="levelSelect" hidden>
+      <h2>Выбор уровня</h2>
+      <div class="level-grid" id="levelGrid"></div>
+      <p class="disclaimer" id="levelSelectDisclaimer">
+        Уровни открываются по прогрессии: пройдите предыдущий, чтобы открыть следующий.
+      </p>
+    </section>
+
+    <section class="panel" id="setupPanel">
+      <h2 id="setupTitle">Уровень 1 · Старт с Земли</h2>
+
+      <div class="field">
+        <label for="dvDeparture">Импульс отлёта от Земли, км/с</label>
+        <div class="row">
+          <input type="range" id="dvDeparture" min="3.0" max="12.0" step="0.1" value="6.0" />
+          <input type="number" id="dvDepartureNum" min="3.0" max="12.0" step="0.1" value="6.0" inputmode="decimal" />
+        </div>
+        <p class="hint" id="dvHint"></p>
       </div>
-    </header>
 
-    <main>
-      <section class="intro">
-        <div>
-          <div class="eyebrow">КОСМИЧЕСКАЯ ПРОГРАММА · 001</div>
-          <h1>Путь к <span>Каллисто</span></h1>
-          <p>Начните экспедицию с Земли и проведите аппарат к Юпитеру.</p>
+      <div class="field">
+        <label for="fuelStart">Запас топлива, %</label>
+        <div class="row">
+          <input type="range" id="fuelStart" min="30" max="100" step="5" value="70" />
+          <input type="number" id="fuelStartNum" min="30" max="100" step="5" value="70" inputmode="numeric" />
         </div>
-        <div class="mission-number">
-          <span>МИССИЯ</span>
-          <strong>01 / 08</strong>
+        <p class="hint">Больше топлива — дольше живёшь, но аппарат чуть медленнее.</p>
+      </div>
+
+      <div class="field">
+        <label for="angleStart">Угол старта, °</label>
+        <div class="row">
+          <input type="range" id="angleStart" min="-60" max="60" step="5" value="0" />
+          <input type="number" id="angleStartNum" min="-60" max="60" step="5" value="0" inputmode="numeric" />
         </div>
-      </section>
+        <canvas id="anglePreview" width="200" height="120" aria-label="Направление старта"></canvas>
+        <p class="hint">0° — строго вверх. Отрицательный — влево, положительный — вправо. Угол задаёт только начальное направление.</p>
+      </div>
 
-      <section class="mission-layout">
-        <div class="main-column">
+      <div class="actions">
+        <button type="button" id="launchBtn" class="btn primary">Запустить</button>
+      </div>
 
-          <section class="card visualization-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-label">НАВИГАЦИОННЫЙ ЭКРАН</span>
-                <h2>Траектория полёта</h2>
-              </div>
-              <span class="live-badge">
-                <span class="status-dot"></span>
-                <span id="flightStatus">ОЖИДАНИЕ</span>
-              </span>
-            </div>
+      <p class="disclaimer">
+        Аркадная мини-игра: веди аппарат пальцем (или стрелками ←/→/↑/↓), уклоняйся от метеоров,
+        собирай канистры с топливом. Долети до финиша вверху, пока не кончилось топливо.
+      </p>
+    </section>
 
-            <div class="space-scene">
-              <canvas id="spaceCanvas" aria-label="Анимация движения космического аппарата от Земли к Юпитеру">
-                Ваш браузер не поддерживает Canvas.
-              </canvas>
-              <div class="scene-overlay">
-                <span id="sceneMessage">АППАРАТ НА ЗЕМЛЕ</span>
-                <span id="sceneProgress">0%</span>
-              </div>
-            </div>
-
-            <div class="route-labels">
-              <div class="route-point">
-                <span class="planet-dot earth-dot"></span>
-                <div>
-                  <strong>ЗЕМЛЯ</strong>
-                  <small>Точка старта</small>
-                </div>
-              </div>
-
-              <div class="route-line">
-                <span>МЕЖПЛАНЕТНЫЙ ПЕРЕЛЁТ</span>
-              </div>
-
-              <div class="route-point destination">
-                <span class="planet-dot jupiter-dot"></span>
-                <div>
-                  <strong>ЮПИТЕР</strong>
-                  <small>Цель этапа</small>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="metrics-grid">
-            <article class="card metric-card">
-              <span class="metric-icon">◷</span>
-              <span class="metric-label">ВРЕМЯ ПОЛЁТА</span>
-              <strong id="timeValue">0</strong>
-              <small>дней</small>
-            </article>
-
-            <article class="card metric-card">
-              <span class="metric-icon">↗</span>
-              <span class="metric-label">СКОРОСТЬ</span>
-              <strong id="speedValue">0.0</strong>
-              <small>км/с</small>
-            </article>
-
-            <article class="card metric-card">
-              <span class="metric-icon">Δ</span>
-              <span class="metric-label">СУММАРНЫЙ ΔV</span>
-              <strong id="deltaValue">0.00</strong>
-              <small>км/с</small>
-            </article>
-          </section>
-
-          <section class="card control-card" id="controlCard">
-            <div class="card-heading">
-              <div>
-                <span class="section-label">ПОДГОТОВКА К ЗАПУСКУ</span>
-                <h2>Импульс отлёта</h2>
-              </div>
-              <span class="step-number">01</span>
-            </div>
-
-            <p class="description">
-              Выберите импульс двигателя. От него зависит скорость аппарата
-              и возможность попасть в окно прибытия к Юпитеру.
-            </p>
-
-            <div class="slider-heading">
-              <label for="impulseSlider">Импульс отлёта</label>
-              <strong><span id="impulseValue">10.0</span> км/с</strong>
-            </div>
-
-            <input
-              type="range"
-              id="impulseSlider"
-              min="5"
-              max="20"
-              step="0.1"
-              value="10"
-              aria-label="Импульс отлёта в километрах в секунду"
-            >
-
-            <div class="slider-limits">
-              <span>5 км/с</span>
-              <span>20 км/с</span>
-            </div>
-
-            <div class="prediction">
-              <div>
-                <span>Расчётная скорость</span>
-                <strong id="predictedSpeed">10.0 км/с</strong>
-              </div>
-              <div>
-                <span>Окно прибытия</span>
-                <strong>9.0–11.0 км/с</strong>
-              </div>
-            </div>
-
-            <div class="control-actions">
-              <button id="launchButton" class="button button-primary">
-                <span>▶</span> Запустить миссию
-              </button>
-              <button id="resetButton" class="button button-secondary" hidden>
-                ↻ Заново
-              </button>
-            </div>
-
-            <div class="keyboard-hint">
-              <span>⌨</span> На ПК используйте ← и → для настройки импульса.
-            </div>
-          </section>
-
-          <section class="card result-card" id="resultCard" hidden aria-live="polite">
-            <div class="result-symbol" id="resultSymbol">✓</div>
-            <div class="section-label">РЕЗУЛЬТАТ ЭТАПА 01</div>
-            <h2 id="resultTitle">Юпитер достигнут!</h2>
-            <p id="resultDescription"></p>
-            <div class="result-stats">
-              <div>
-                <span>Время</span>
-                <strong id="resultTime">0 дней</strong>
-              </div>
-              <div>
-                <span>Скорость</span>
-                <strong id="resultSpeed">0 км/с</strong>
-              </div>
-              <div>
-                <span>ΔV</span>
-                <strong id="resultDelta">0 км/с</strong>
-              </div>
-            </div>
-            <button id="retryButton" class="button button-primary">
-              ↻ Заново
-            </button>
-          </section>
-
+    <section class="panel" id="arcadePanel" hidden>
+      <div class="hud">
+        <div class="hud-item">
+          <span class="label">Топливо</span>
+          <div class="bar"><div class="bar-fill fuel" id="fuelBar"></div></div>
+          <span class="value" id="fuelVal">0</span>
         </div>
+        <div class="hud-item">
+          <span class="label">До финиша</span>
+          <span class="value" id="distVal">0 ед.</span>
+        </div>
+        <div class="hud-item hud-right">
+          <span class="label">Таймер</span>
+          <span class="value" id="timerVal">0.0 с</span>
+          <span class="label">Канистры</span>
+          <span class="value" id="canVal">0</span>
+        </div>
+      </div>
 
-        <aside class="side-column">
-          <section class="card telemetry-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-label">СОСТОЯНИЕ МИССИИ</span>
-                <h2>Телеметрия</h2>
-              </div>
-              <span class="telemetry-icon">⌁</span>
-            </div>
+      <div class="canvas-wrap">
+        <canvas id="arcadeCanvas" width="600" height="900" aria-label="Аркада: полёт"></canvas>
+        <div id="boundsOverlay" class="overlay-card" hidden>
+          <p id="boundsOverlayText">Выход за пределы траектории</p>
+          <button type="button" id="boundsResetBtn" class="btn primary">Заново</button>
+        </div>
+      </div>
 
-            <div class="telemetry-row">
-              <span>Аппарат</span>
-              <strong id="shipStatus">На Земле</strong>
-            </div>
-            <div class="telemetry-row">
-              <span>Двигатель</span>
-              <strong id="engineStatus">Отключён</strong>
-            </div>
-            <div class="telemetry-row">
-              <span>Пройдено</span>
-              <strong id="distanceStatus">0%</strong>
-            </div>
+      <p class="hint center" id="arcadeHint">Веди аппарат пальцем или стрелками ←/→/↑/↓</p>
+    </section>
 
-            <div class="progress-track">
-              <div id="progressBar" class="progress-fill"></div>
-            </div>
-          </section>
+    <section class="panel result-panel" id="resultPanel" hidden>
+      <h2 id="resultTitle">Результат</h2>
+      <p id="resultText"></p>
+      <div class="stars" id="resultStars">★★★</div>
+      <p class="hint" id="unlockHint"></p>
+      <div class="actions">
+        <button type="button" id="retryBtn" class="btn primary">Заново</button>
+        <button type="button" id="levelsBtn" class="btn">К выбору уровня</button>
+      </div>
+    </section>
+  </main>
 
-          <section class="card stages-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-label">МАРШРУТ ЭКСПЕДИЦИИ</span>
-                <h2>Этапы миссии</h2>
-              </div>
-            </div>
+  <footer class="app-footer">
+    <p>Упрощённая учебная модель. Аркадные элементы — игровая условность. Не для реальной навигации.</p>
+  </footer>
 
-            <div class="stage-list">
-              <div class="stage active" data-stage="1">
-                <span class="stage-marker">01</span>
-                <div>
-                  <strong>Старт с Земли</strong>
-                  <small>Настройка импульса</small>
-                </div>
-                <span class="stage-state">●</span>
-              </div>
-
-              <div class="stage" data-stage="2">
-                <span class="stage-marker">02</span>
-                <div>
-                  <strong>Межпланетный перелёт</strong>
-                  <small>В пути к Юпитеру</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="3">
-                <span class="stage-marker">03</span>
-                <div>
-                  <strong>Коррекции</strong>
-                  <small>Исправление траектории</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="4">
-                <span class="stage-marker">04</span>
-                <div>
-                  <strong>Прибытие к Юпитеру</strong>
-                  <small>Подготовка к сближению</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="5">
-                <span class="stage-marker">05</span>
-                <div>
-                  <strong>Гравитационный манёвр</strong>
-                  <small>Использование гравитации</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="6">
-                <span class="stage-marker">06</span>
-                <div>
-                  <strong>Переход к Каллисто</strong>
-                  <small>Перелёт к спутнику</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="7">
-                <span class="stage-marker">07</span>
-                <div>
-                  <strong>Выход на орбиту</strong>
-                  <small>Торможение у Каллисто</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-
-              <div class="stage" data-stage="8">
-                <span class="stage-marker">08</span>
-                <div>
-                  <strong>Финальная коррекция</strong>
-                  <small>Завершение экспедиции</small>
-                </div>
-                <span class="stage-state">🔒</span>
-              </div>
-            </div>
-          </section>
-
-          <section class="card info-card">
-            <span class="info-icon">ⓘ</span>
-            <div>
-              <strong>Учебная модель</strong>
-              <p>
-                Траектория и время условные. Скорость определяется выбранным
-                импульсом. Окно прибытия используется для игровой проверки.
-                Это не точный расчёт реального космического полёта.
-              </p>
-            </div>
-          </section>
-        </aside>
-      </section>
-    </main>
-
-    <footer>
-      <span>МИССИЯ КАЛЛИСТО · ВЕРСИЯ 0.1</span>
-      <span>ЗЕМЛЯ → ЮПИТЕР → КАЛЛИСТО</span>
-    </footer>
-  </div>
+  <script src="script.js"></script>
 </body>
 </html>
