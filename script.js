@@ -315,8 +315,10 @@ function startArcade() {
   game.timeSec = 0;
   game.shipX = game.worldW / 2;
   game.shipY = COMMON.shipStartY;
-  game.camX = game.shipX;
-  game.camY = game.shipY;
+    // Инициализируем камеру так, чтобы старт был внизу экрана
+  const viewHWorld = (ui.canvas.height / ui.canvas.width) * game.worldW;
+  game.camX = game.worldW / 2;
+  game.camY = clamp(COMMON.shipStartY + viewHWorld / 2, viewHWorld / 2, game.worldH - viewHWorld / 2);
   game.cansCollected = 0;
   game.meteors = [];
   game.cans = [];
@@ -454,28 +456,35 @@ function updateArcade(dt) {
 }
 
 function updateCamera() {
-  const cw = ui.canvas.width;
-  const ch = ui.canvas.height;
-  const dpr = window.devicePixelRatio || 1;
+  // Сколько мировых единиц помещается по высоте экрана при текущем масштабе
+  const viewHWorld = (ui.canvas.height / ui.canvas.width) * game.worldW;
+  const halfW = game.worldW / 2;
+  const halfH = viewHWorld / 2;
 
-  // Мёртвая зона в экранных пикселях
-  const dzX = (cw / dpr) * COMMON.cameraDeadZone;
-  const dzY = (ch / dpr) * COMMON.cameraDeadZone;
+  // Камера следует за аппаратом, но не выходит за края мира
+  let targetX = game.shipX;
+  let targetY = game.shipY;
+  if (game.worldW > viewHWorld) {
+    // по X мир шире экрана — ограничиваем
+    targetX = clamp(targetX, halfW, game.worldW - halfW);
+  } else {
+    targetX = game.worldW / 2;
+  }
+  if (game.worldH > viewHWorld) {
+    targetY = clamp(targetY, halfH, game.worldH - halfH);
+  } else {
+    targetY = game.worldH / 2;
+  }
 
-  // Перевод мира в экранные координаты
-  const screenX = (game.shipX - game.camX) * (cw / game.worldW) + cw / 2;
-  const screenY = ch - ((game.shipY - game.camY) * (ch / game.worldH) + ch / 2);
+  game.camX += (targetX - game.camX) * COMMON.cameraSmoothing;
+  game.camY += (targetY - game.camY) * COMMON.cameraSmoothing;
 
-  // Если аппарат вышел из мёртвой зоны — подвинуть камеру
-  let targetCamX = game.camX;
-  let targetCamY = game.camY;
-  if (screenX < cw / 2 - dzX) targetCamX = game.camX - (cw / 2 - dzX - screenX) * (game.worldW / cw);
-  if (screenX > cw / 2 + dzX) targetCamX = game.camX + (screenX - cw / 2 - dzX) * (game.worldW / cw);
-  if (screenY < ch / 2 - dzY) targetCamY = game.camY - (ch / 2 - dzY - screenY) * (game.worldH / ch);
-  if (screenY > ch / 2 + dzY) targetCamY = game.camY + (screenY - ch / 2 - dzY) * (game.worldH / ch);
+  // Страховка от NaN
+  if (!Number.isFinite(game.camX)) game.camX = game.worldW / 2;
+  if (!Number.isFinite(game.camY)) game.camY = game.worldH / 2;
 
-  game.camX += (targetCamX - game.camX) * COMMON.cameraSmoothing;
-  game.camY += (targetCamY - game.camY) * COMMON.cameraSmoothing;
+  game.camX = clamp(game.camX, halfW, game.worldW - halfW);
+  game.camY = clamp(game.camY, halfH, game.worldH - halfH);
 }
 
 function endArcade(outcome, reason) {
@@ -555,8 +564,9 @@ function saveBest(levelId, score, stars) {
 function worldToScreen(x, y) {
   const w = ui.canvas.width;
   const h = ui.canvas.height;
-  const sx = (x - game.camX) * (w / game.worldW) + w / 2;
-  const sy = h - ((y - game.camY) * (h / game.worldH) + h / 2);
+  const scale = w / game.worldW; // пикселей на мировую единицу
+  const sx = (x - game.camX) * scale + w / 2;
+  const sy = h - ((y - game.camY) * scale + h / 2);
   return { x: sx, y: sy };
 }
 
@@ -674,10 +684,11 @@ function canvasPointerToWorld(clientX, clientY) {
   const relY = (clientY - rect.top) / rect.height;
   const w = ui.canvas.width;
   const h = ui.canvas.height;
+  const scale = w / game.worldW;
   const sx = relX * w;
   const sy = relY * h;
-  const worldX = (sx - w / 2) / (w / game.worldW) + game.camX;
-  const worldY = (h / 2 - sy) / (h / game.worldH) + game.camY;
+  const worldX = (sx - w / 2) / scale + game.camX;
+  const worldY = (h / 2 - sy) / scale + game.camY;
   return {
     x: clamp(worldX, COMMON.edgeMargin, game.worldW - COMMON.edgeMargin),
     y: clamp(worldY, COMMON.shipStartY, game.finishY),
